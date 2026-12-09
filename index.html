@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0B192C" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="BI Gunz" />
+<title>Gunz — BI Pessoal Ao Vivo (Conectado ao Google Sheets)</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="Designer/icon-192.png" />
+<link rel="apple-touch-icon" href="Designer/icon-192.png" />
+<link rel="stylesheet" href="Designer/estilo_gunz.css" />
+<style>
+  :root {
+    --bg: #08121E;
+    --sidebar: #0B192C;
+    --card: #0F223A;
+    --card-border: #1E3E62;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --green: #10B981;
+    --blue: #2998E2;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --purple: #8B5CF6;
+    --cyan: #06B6D4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+  .sidebar { width: 108px; background: var(--sidebar); border-right: 1px solid var(--card-border); display: flex; flex-direction: column; align-items: center; padding: 16px 6px; gap: 8px; flex-shrink: 0; }
+  .logo-circle { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--blue)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(16,185,129,0.3); color: #fff; }
+  .nav-btn { width: 100%; background: transparent; border: 1px solid transparent; color: var(--muted); padding: 10px 4px; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; text-align: center; transition: 0.2s; }
+  .nav-btn .icon { font-size: 20px; }
+  .nav-btn:hover, .nav-btn.active { background: rgba(41, 152, 226, 0.18); border-color: var(--blue); color: #fff; }
+  .sidebar-footer { margin-top: auto; width: 100%; }
+  .main { flex: 1; padding: 20px 26px; display: flex; flex-direction: column; gap: 18px; max-width: calc(100vw - 108px); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 14px; flex-wrap: wrap; gap: 12px; }
+  .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+  .filters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .filter-box { display: flex; flex-direction: column; gap: 3px; }
+  .filter-box label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  select { background: var(--card); color: #fff; border: 1px solid var(--card-border); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%; }
+  .btn-sync { background: linear-gradient(135deg, #1E5B94, #2998E2); color: #fff; border: 1px solid #47B0F5; padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 12.5px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .btn-sync:hover { filter: brightness(1.12); }
+  .page { display: none; flex-direction: column; gap: 16px; }
+  .page.active { display: flex; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px 18px; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .kpi-card .title { font-size: 15px; font-weight: 700; color: #E2E8F0; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .kpi-card .val { font-size: clamp(18px, 1.9vw, 25px); font-weight: 800; white-space: nowrap; }
+  .kpi-card .sub { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1.6fr 1fr 1.1fr; gap: 16px; }
+  .grid-comb { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .panel { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .panel h3 { font-size: 15px; font-weight: 600; color: #F1F5F9; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .col-chart { display: flex; align-items: flex-end; gap: 10px; height: 195px; padding: 24px 6px 6px; border-bottom: 1px solid var(--card-border); overflow-x: auto; }
+  .col-item { flex: 1; min-width: 44px; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .col-val { font-size: 10.5px; font-weight: 700; color: #E2E8F0; white-space: nowrap; }
+  .col-bar { width: 100%; max-width: 38px; border-radius: 6px 6px 0 0; transition: height 0.3s; }
+  .col-lbl { font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
+  .hbar-list { display: flex; flex-direction: column; gap: 9px; }
+  .hbar-item { display: flex; flex-direction: column; gap: 4px; }
+  .hbar-head { display: flex; justify-content: space-between; font-size: 12.5px; gap: 8px; }
+  .hbar-track { background: #081526; height: 12px; border-radius: 99px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 99px; }
+  .cat-clickable { cursor: pointer; padding: 6px 8px; border-radius: 10px; transition: background 0.18s, border-color 0.18s; border: 1px solid transparent; }
+  .cat-clickable:hover { background: rgba(41, 152, 226, 0.12); border-color: rgba(41, 152, 226, 0.35); }
+  .cat-clickable.selected { background: rgba(139, 92, 246, 0.18); border-color: var(--purple); }
+  .drill-subbox { margin: 6px 0 4px 12px; padding: 10px 12px; background: rgba(8, 18, 30, 0.78); border-left: 3px solid var(--cyan); border-radius: 0 10px 10px 0; display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; }
+  .drill-badge { background: rgba(6, 182, 212, 0.18); color: var(--cyan); border: 1px solid rgba(6, 182, 212, 0.45); padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .drill-search { background: #081526; border: 1px solid var(--card-border); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 12.5px; outline: none; }
+  .drill-search:focus { border-color: var(--cyan); }
+  .car-radar-list { display: flex; flex-direction: column; gap: 12px; }
+  .car-radar-card { background: rgba(8, 18, 30, 0.72); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; }
+  .car-radar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .car-radar-name { font-size: 13.5px; font-weight: 700; color: #F8FAFC; }
+  .car-radar-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+  .car-radar-obs { font-size: 11px; color: #CBD5E1; background: rgba(41, 152, 226, 0.1); border-left: 2px solid var(--blue); padding: 4px 8px; border-radius: 0 6px 6px 0; }
+  .car-pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .car-pill.ok { background: rgba(16, 185, 129, 0.16); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .car-pill.warn { background: rgba(245, 158, 11, 0.18); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .car-pill.danger { background: rgba(239, 68, 68, 0.18); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.45); }
+  .car-pill.info { background: rgba(41, 152, 226, 0.18); color: #7DD3FC; border: 1px solid rgba(41, 152, 226, 0.45); }
+  .car-pill.muted { background: rgba(148, 163, 184, 0.14); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.3); }
+  .table-scroll { width: 100%; overflow-x: auto; max-height: 360px; overflow-y: auto; }
+  .nav-btn.nav-add { color: #34D399; }
+  .nav-btn.nav-add:hover, .nav-btn.nav-add.active { background: rgba(16, 185, 129, 0.18); border-color: var(--green); color: #fff; }
+  .btn-install-pwa { background: linear-gradient(135deg, #059669, #10B981); color: #fff; border: 1px solid #34D399; padding: 9px 14px; border-radius: 999px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: none; align-items: center; gap: 6px; }
+  .btn-install-pwa:hover { filter: brightness(1.1); }
+  .lancar-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lancar-tab-btn { background: #081526; color: var(--muted); border: 1px solid var(--card-border); padding: 9px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: 0.18s; }
+  .lancar-tab-btn:hover, .lancar-tab-btn.active { background: rgba(16, 185, 129, 0.18); border-color: var(--green); color: #fff; }
+  .lancar-form { display: none; flex-direction: column; gap: 14px; }
+  .lancar-form.active { display: flex; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field label { font-size: 12px; font-weight: 600; color: #CBD5E1; }
+  .form-input { width: 100%; background: #081526; border: 1px solid var(--card-border); color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; outline: none; }
+  .form-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+  .btn-save-entry { background: linear-gradient(135deg, var(--green), var(--blue)); color: #fff; border: none; padding: 13px 22px; border-radius: 12px; font-size: 14.5px; font-weight: 700; cursor: pointer; width: fit-content; box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28); transition: filter 0.18s; }
+  .btn-save-entry:hover { filter: brightness(1.1); }
+  .btn-save-entry:disabled { opacity: 0.6; cursor: wait; }
+  .lancar-feedback { padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; display: none; }
+  .lancar-feedback.ok { display: block; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); color: #6EE7B7; }
+  .lancar-feedback.err { display: block; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #FCA5A5; }
+  .endpoint-box { background: rgba(8, 18, 30, 0.78); border: 1px dashed var(--blue); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .endpoint-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hero { background: linear-gradient(135deg, #0A1E36 0%, #07111E 100%); border: 1px solid var(--card-border); border-radius: 20px; padding: 48px 42px; display: flex; justify-content: space-between; align-items: center; min-height: 76vh; flex-wrap: wrap; gap: 30px; }
+  .hero-left { max-width: 820px; display: flex; flex-direction: column; gap: 18px; width: 100%; }
+  .hero-left h2 { font-size: 40px; line-height: 1.15; font-weight: 800; }
+  .hero-left p { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .btn-start { background: linear-gradient(135deg, #1E64A5, #2998E2); color: #fff; border: none; padding: 14px 32px; border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; width: fit-content; box-shadow: 0 8px 20px rgba(41,152,226,0.35); }
+  .hero-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 16px; width: 100%; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+  .live-badge {
+    background: rgba(16,185,129,0.16);
+    color: #10B981;
+    border: 1px solid rgba(16,185,129,0.45);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #10B981;
+    box-shadow: 0 0 8px #10B981;
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+  .dual-col-group {
+    flex: 1; min-width: 54px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px;
+  }
+  .dual-bars {
+    display: flex; align-items: flex-end; gap: 4px; width: 100%; justify-content: center; height: 145px;
+  }
+  .dual-bar { width: 18px; border-radius: 4px 4px 0 0; position: relative; }
+  .legend-inline { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend-inline span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-box { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* TELA DE LOGIN */
+  .login-overlay {
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at top right, #112A46 0%, #08121E 65%, #050B14 100%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; padding: 20px;
+  }
+  .login-overlay.hidden { display: none; }
+  .login-card {
+    width: 100%; max-width: 410px;
+    background: rgba(15, 34, 58, 0.94);
+    border: 1px solid var(--card-border);
+    border-radius: 20px; padding: 36px 32px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .login-header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+  .login-header h2 { font-size: 22px; font-weight: 800; color: #fff; }
+  .login-header p { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .login-field { display: flex; flex-direction: column; gap: 6px; }
+  .login-field label { font-size: 12px; font-weight: 600; color: #CBD5E1; }
+  .login-input-wrap { position: relative; display: flex; align-items: center; }
+  .login-input {
+    width: 100%; background: #081526; border: 1px solid var(--card-border);
+    color: #fff; padding: 12px 14px; border-radius: 10px; font-size: 14px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .login-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(41,152,226,0.2); }
+  .btn-eye { position: absolute; right: 10px; background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; }
+  .login-remember { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .btn-login {
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    color: #fff; border: none; padding: 13px; border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(16,185,129,0.28); transition: filter 0.2s;
+  }
+  .btn-login:hover { filter: brightness(1.1); }
+  .login-error {
+    background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45);
+    color: #FCA5A5; padding: 10px 12px; border-radius: 8px; font-size: 12.5px;
+    text-align: center; display: none;
+  }
+
+  /* RESPONSIVIDADE: NOTEBOOK, TABLET E SMARTPHONE */
+  @media (max-width: 1400px) {
+    .sidebar { width: 92px; padding: 12px 4px; }
+    .main { max-width: calc(100vw - 92px); padding: 16px 20px; gap: 14px; }
+    .topbar h1 { font-size: 22px; }
+    .kpi-card { padding: 14px; }
+    .kpi-card .val { font-size: 23px; }
+    .kpi-card .title { font-size: 13.5px; }
+    .grid-3 { grid-template-columns: 1.35fr 1fr 1fr; gap: 14px; }
+    .hero { padding: 34px 30px; min-height: 70vh; }
+    .hero-left h2 { font-size: 34px; }
+  }
+  @media (max-width: 1024px) {
+    .sidebar { width: 82px; padding: 10px 4px; }
+    .nav-btn { font-size: 10px; padding: 8px 3px; }
+    .nav-btn .icon { font-size: 18px; }
+    .main { max-width: calc(100vw - 82px); padding: 14px 16px; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 > .panel:first-child { grid-column: 1 / -1; }
+    .grid-2, .grid-comb { grid-template-columns: 1fr; gap: 14px; }
+    .hero { padding: 28px 24px; min-height: auto; }
+    .hero-left h2 { font-size: 30px; }
+  }
+  @media (max-width: 767px) {
+    body { flex-direction: column; }
+    .sidebar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      width: 100%; height: 68px; flex-direction: row;
+      justify-content: flex-start; align-items: center;
+      padding: 6px 8px; gap: 6px; border-right: none;
+      border-top: 1px solid var(--card-border);
+      background: rgba(11, 25, 44, 0.98); backdrop-filter: blur(10px);
+      overflow-x: auto; z-index: 2000;
+    }
+    .sidebar > .logo-circle { display: none; }
+    .sidebar .nav-btn { width: auto; min-width: 68px; padding: 6px 6px; font-size: 10px; gap: 3px; flex-shrink: 0; }
+    .sidebar .nav-btn .icon { font-size: 17px; }
+    .sidebar-footer { margin-top: 0 !important; width: auto !important; flex-shrink: 0; }
+    .main { max-width: 100vw; width: 100%; padding: 14px 12px 86px 12px; gap: 14px; }
+    .topbar { flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 12px; }
+    .topbar h1 { font-size: 20px; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .filters .filter-box:first-child { grid-column: 1 / -1; }
+    .btn-sync { grid-column: 1 / -1; justify-content: center; padding: 11px; font-size: 13px; }
+    .kpi-row { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi-card { padding: 12px 10px; border-radius: 12px; }
+    .kpi-card .title { font-size: 12px; margin-bottom: 5px; }
+    .kpi-card .val { font-size: 19px; }
+    .kpi-card .sub { font-size: 10.5px; }
+    .grid-2, .grid-3, .grid-comb { grid-template-columns: 1fr; gap: 12px; }
+    .panel { padding: 14px 12px; border-radius: 12px; }
+    .panel h3 { font-size: 13.5px; }
+    .col-chart { height: 175px; gap: 6px; padding-top: 20px; }
+    .col-item { min-width: 36px; }
+    .col-val { font-size: 9.5px; }
+    .hero { padding: 22px 16px; min-height: auto; border-radius: 16px; }
+    .hero-left h2 { font-size: 25px; }
+    .hero-left p { font-size: 13.5px; }
+    .btn-start { width: 100%; text-align: center; padding: 13px 20px; font-size: 15px; }
+    .btn-save-entry { width: 100%; text-align: center; }
+    .lancar-tab-btn { flex: 1; text-align: center; padding: 8px 8px; font-size: 11.5px; }
+    .hero-cards { grid-template-columns: 1fr; gap: 10px; }
+    .login-card { padding: 26px 20px; border-radius: 16px; }
+    .login-header h2 { font-size: 20px; }
+  }
+  @media (max-width: 380px) {
+    .kpi-row { grid-template-columns: 1fr; }
+    .filters { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN PROTEGIDA -->
+<div class="login-overlay" id="login-overlay">
+  <form class="login-card" onsubmit="handleLogin(event)">
+    <div class="login-header">
+      <div class="logo-circle" style="width:58px; height:58px; font-size:22px; margin-bottom:4px;">GZ</div>
+      <h2>BI Financeiro Pessoal</h2>
+      <p>Acesso restrito. Digite seu usuário e senha para descriptografar e carregar seus dados ao vivo.</p>
+    </div>
+
+    <div class="login-error" id="login-error">❌ Usuário ou senha incorretos. Tente novamente.</div>
+
+    <div class="login-field">
+      <label for="inp-user">Usuário</label>
+      <div class="login-input-wrap">
+        <input type="text" id="inp-user" class="login-input" placeholder="Exemplo" autocomplete="username" required />
+      </div>
+    </div>
+
+    <div class="login-field">
+      <label for="inp-pass">Senha</label>
+      <div class="login-input-wrap">
+        <input type="password" id="inp-pass" class="login-input" placeholder="••••••••••" autocomplete="current-password" required />
+        <button type="button" class="btn-eye" onclick="togglePass()" title="Mostrar/Ocultar Senha">👁️</button>
+      </div>
+    </div>
+
+    <label class="login-remember">
+      <input type="checkbox" id="chk-remember" />
+      Manter conectado neste dispositivo
+    </label>
+
+    <button type="submit" class="btn-login">🔓 Entrar no Painel</button>
+  </form>
+</div>
+
+<!-- MENU LATERAL COM AS 9 PÁGINAS -->
+<aside class="sidebar">
+  <div class="logo-circle">GZ</div>
+  <button class="nav-btn active" onclick="goPage('p-home', 'Página Inicial', this)">
+    <span class="icon">🏠</span><span>Página Inicial</span>
+  </button>
+  <button class="nav-btn nav-add" onclick="goPage('p-lancar', 'Novo Lançamento', this)">
+    <span class="icon">➕</span><span>Lançar</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-geral', 'Visão Geral', this)">
+    <span class="icon">📊</span><span>Visão Geral</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-gastos', 'Detalhe dos Gastos', this)">
+    <span class="icon">💳</span><span>Detalhes Gastos</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-casa', 'Contas de Casa', this)">
+    <span class="icon">🏡</span><span>Contas de Casa</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-facul', 'Faculdade & Notas', this)">
+    <span class="icon">🎓</span><span>Faculdade</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-reserva', 'Reserva e Investimento', this)">
+    <span class="icon">🛡️</span><span>Reserva Inv.</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-comb', 'Combustível & Agile', this)">
+    <span class="icon">⛽</span><span>Combustível</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-carro', 'Meu Carro (Manutenção)', this)">
+    <span class="icon">🚗</span><span>Meu Carro</span>
+  </button>
+  <div class="sidebar-footer">
+    <button class="nav-btn" onclick="logoutBI()" title="Bloquear Painel" style="color:#FCA5A5;">
+      <span class="icon">🔒</span><span>Bloquear</span>
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+  <!-- BARRA SUPERIOR COM FILTROS DE ANO, MÊS E BOTÃO DE ATUALIZAR AO VIVO -->
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+      <h1 id="page-title">Página Inicial</h1>
+      <span class="live-badge" id="status-sync"><span class="live-dot"></span> Conectando ao Google Sheets...</span>
+    </div>
+    <div class="filters">
+      <div class="filter-box">
+        <label>Cálculo do Cartão</label>
+        <select id="sel-modo" onchange="renderAll()">
+          <option value="real">✅ Sem Duplicar Fatura (Real)</option>
+          <option value="bruto">⚠️ Bruto Antigo (Soma Fatura + Compras)</option>
+        </select>
+      </div>
+      <div class="filter-box">
+        <label>Ano</label>
+        <select id="sel-ano" onchange="renderAll()">
+          <option value="Todos">Todos</option>
+        </select>
+      </div>
+      <div class="filter-box">
+        <label>Mês Nome</label>
+        <select id="sel-mes" onchange="renderAll()">
+          <option value="Todos">Todos</option>
+          <option value="1">Janeiro</option>
+          <option value="2">Fevereiro</option>
+          <option value="3">Março</option>
+          <option value="4">Abril</option>
+          <option value="5">Maio</option>
+          <option value="6">Junho</option>
+          <option value="7">Julho</option>
+          <option value="8">Agosto</option>
+          <option value="9">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+      </div>
+      <div class="filter-box">
+        <label>Universidade (Aba Faculdade)</label>
+        <select id="sel-uni" onchange="renderAll()">
+          <option value="Todas">Todas</option>
+        </select>
+      </div>
+      <button class="btn-install-pwa" id="btn-install-pwa" onclick="installPWA()">📲 Instalar App</button>
+      <button class="btn-sync" onclick="loadAllSheets(true)">🔄 Atualizar Dados Agora</button>
+    </div>
+  </div>
+
+  <!-- 1. PÁGINA INICIAL -->
+  <section id="p-home" class="page active">
+    <div class="hero">
+      <div class="hero-left">
+        <h2>Dashboard<br/>Análise Financeira Pessoal</h2>
+        <p>Conectado <strong>em tempo real</strong> à sua planilha do Google Sheets! Sempre que você adicionar uma linha nova na planilha, basta clicar em <em>"Atualizar Dados Agora"</em> (ou recarregar a página) para ver tudo atualizado.</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn-start" onclick="document.querySelectorAll('.nav-btn')[2].click()">Iniciar Análise ➔</button>
+          <button class="btn-start" style="background:linear-gradient(135deg, #059669, #10B981); box-shadow:0 8px 20px rgba(16,185,129,0.3);" onclick="document.querySelectorAll('.nav-btn')[1].click()">➕ Novo Lançamento</button>
+        </div>
+        <div class="hero-cards">
+          <div class="kpi-card">
+            <div class="val" id="home-entradas" style="color: var(--green);">...</div>
+            <div class="title" style="margin-top:6px;">Valor Entrada</div>
+          </div>
+          <div class="kpi-card">
+            <div class="val" id="home-despesas" style="color: var(--red);">...</div>
+            <div class="title" style="margin-top:6px;">Valor Despesas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="val" id="home-saldo" style="color: var(--blue);">...</div>
+            <div class="title" style="margin-top:6px;">Sobra do Período</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. VISÃO GERAL -->
+  <section id="p-geral" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Entrada 💹</div>
+        <div class="val" id="vg-entrada" style="color: var(--green);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Despesas 📉</div>
+        <div class="val" id="vg-despesa" style="color: var(--red);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Reserva e Invest (Saldo) 🛡️</div>
+        <div class="val" id="vg-reserva-saldo" style="color: var(--green);">R$ 0,00</div>
+        <div class="sub" id="vg-reserva-sub">...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Retirado Invest 📤</div>
+        <div class="val" id="vg-retirado" style="color: var(--red);">R$ 0,00</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <h3>
+          <span>Valor da entrada e do gasto por mês</span>
+          <span class="legend-inline">
+            <span><i class="legend-box" style="background:var(--green)"></i>Entrada</span>
+            <span><i class="legend-box" style="background:var(--red)"></i>Gasto</span>
+          </span>
+        </h3>
+        <div class="col-chart" id="chart-vg-mes"></div>
+      </div>
+      <div class="panel">
+        <h3>Gasto por tipo de pagamento</h3>
+        <div class="col-chart" id="chart-vg-pag"></div>
+      </div>
+      <div class="panel">
+        <h3>
+          <span>Valor investido e retirado por mês</span>
+          <span class="legend-inline">
+            <span><i class="legend-box" style="background:var(--green)"></i>Inv.</span>
+            <span><i class="legend-box" style="background:var(--red)"></i>Ret.</span>
+          </span>
+        </h3>
+        <div class="col-chart" id="chart-vg-inv"></div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <h3>Valor combustível por mês para Gaúcha</h3>
+        <div class="col-chart" id="chart-vg-gaucha"></div>
+      </div>
+      <div class="panel">
+        <h3>Valor combustível por mês para Empresa</h3>
+        <div class="col-chart" id="chart-vg-empresa"></div>
+      </div>
+      <div class="panel">
+        <h3>Gasto total das contas de casa por mês</h3>
+        <div class="col-chart" id="chart-vg-casa"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DETALHE DOS GASTOS -->
+  <section id="p-gastos" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Entrada 💹</div>
+        <div class="val" id="dg-entrada" style="color: var(--green);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Despesas 📉</div>
+        <div class="val" id="dg-despesa" style="color: var(--red);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Diferença Gasto ⚖️</div>
+        <div class="val" id="dg-dif">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Qtd Necessário vs. Não Necessário</div>
+        <div class="val" id="dg-nec" style="font-size: 17px; color: var(--amber);">...</div>
+        <div class="sub" id="dg-nec-sub">...</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>Total gasto por categoria e produto</span>
+        <span style="font-size:11.5px; color:var(--cyan); font-weight:500;">👆 Clique em uma categoria para abrir o Drill-through por Descrição</span>
+      </h3>
+      <div class="hbar-list" id="chart-dg-cat"></div>
+    </div>
+
+    <div class="panel" id="panel-drill-desc" style="display:none;">
+      <h3>
+        <span style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span>🔍 Gasto Detalhado por Descrição (Drill-through)</span>
+          <span class="drill-badge" id="badge-cat-drill" onclick="selectCatDrill('')" title="Clique para limpar o filtro e ocultar">📂 Todas as Categorias</span>
+        </span>
+        <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="inp-busca-desc" class="drill-search" placeholder="🔎 Filtrar descrição..." oninput="renderAll()" />
+          <select id="sel-limit-desc" onchange="renderAll()" style="width:auto; padding:5px 10px; font-size:12px;">
+            <option value="15">Top 15</option>
+            <option value="30">Top 30</option>
+            <option value="9999">Ver Todas</option>
+          </select>
+          <button type="button" class="drill-badge" style="background:rgba(239,68,68,0.16); color:#FCA5A5; border-color:rgba(239,68,68,0.45);" onclick="hideBottomDrill()">✖ Ocultar Gráfico</button>
+        </span>
+      </h3>
+      <div class="hbar-list" id="chart-dg-desc" style="max-height:340px; overflow-y:auto; padding-right:6px;"></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <h3>Total por tipo de pagamento</h3>
+        <div class="col-chart" id="chart-dg-pag"></div>
+      </div>
+      <div class="panel">
+        <h3>Total por fixo ou não</h3>
+        <div class="col-chart" id="chart-dg-fixo"></div>
+      </div>
+      <div class="panel">
+        <h3>Últimos Lançamentos na Planilha</h3>
+        <div style="max-height:195px; overflow-y:auto;">
+          <table id="tbl-ultimos-gastos"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CONTAS DE CASA -->
+  <section id="p-casa" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Luz Mês Atual 💡</div>
+        <div class="val" id="casa-luz" style="color: var(--amber);">R$ 0,00</div>
+        <div class="sub" id="casa-ref-lbl">...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Internet Mês Atual 🌐</div>
+        <div class="val" id="casa-int" style="color: var(--cyan);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Cond. Mês Atual 🏢</div>
+        <div class="val" id="casa-cond" style="color: var(--green);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Aluguel Mês Atual 🏠</div>
+        <div class="val" id="casa-alug" style="color: var(--green);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Total Mês Atual ∑</div>
+        <div class="val" id="casa-tot" style="color: var(--blue);">R$ 0,00</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Total gasto com moradia por mês</h3>
+        <div class="col-chart" id="chart-casa-mes"></div>
+      </div>
+      <div class="panel">
+        <h3>% de valor de cada conta em relação ao total + Observações</h3>
+        <div class="hbar-list" id="chart-casa-div" style="margin-bottom:12px;"></div>
+        <div style="max-height:140px; overflow-y:auto;">
+          <table id="tbl-casa-obs"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FACULDADE -->
+  <section id="p-facul" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Total Pago no Período</div>
+        <div class="val" id="fac-total" style="color: var(--blue);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Mensalidades Pendentes</div>
+        <div class="val" id="fac-pend" style="color: var(--amber);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Média Geral das Notas</div>
+        <div class="val" id="fac-media" style="color: var(--green);">0,0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Disciplinas Concluídas</div>
+        <div class="val" id="fac-qtd" style="color: var(--purple);">0</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Valor total de mensalidade pago por mês</h3>
+      <div class="col-chart" id="chart-fac-mens"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Nota por matéria</h3>
+        <div class="hbar-list" id="chart-fac-mat" style="max-height:310px; overflow-y:auto; padding-right:6px;"></div>
+      </div>
+      <div class="panel">
+        <h3>Média de nota por módulo</h3>
+        <div class="hbar-list" id="chart-fac-mod" style="max-height:310px; overflow-y:auto; padding-right:6px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. RESERVA E INVESTIMENTO -->
+  <section id="p-reserva" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Total Depositado (Período)</div>
+        <div class="val" id="res-dep" style="color: var(--green);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Total Retirado (Período)</div>
+        <div class="val" id="res-ret" style="color: var(--red);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Valor Investido (Saldo Líquido)</div>
+        <div class="val" id="res-liq" style="color: var(--green);">R$ 0,00</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>
+        <span>Valor Investido e Retirado por mês</span>
+        <span class="legend-inline">
+          <span><i class="legend-box" style="background:var(--green)"></i>Investimento</span>
+          <span><i class="legend-box" style="background:var(--red)"></i>Retirado</span>
+        </span>
+      </h3>
+      <div class="col-chart" id="chart-reserva-mes" style="height:260px;"></div>
+    </div>
+  </section>
+
+  <!-- 7. COMBUSTÍVEL (EMPRESA VS GAÚCHA) -->
+  <section id="p-comb" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Hodômetro Atual (Agile)</div>
+        <div class="val" id="comb-hodometro" style="color: var(--cyan);">0 km</div>
+        <div class="sub" id="comb-oleo-sub">...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Total Para Empresa (Semanal)</div>
+        <div class="val" id="comb-tot-emp" style="color: var(--blue);">R$ 0,00</div>
+        <div class="sub" id="comb-sub-emp">...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Total Para Gaúcha (Viagens)</div>
+        <div class="val" id="comb-tot-gau" style="color: var(--green);">R$ 0,00</div>
+        <div class="sub" id="comb-sub-gau">...</div>
+      </div>
+    </div>
+
+    <div class="grid-comb">
+      <div class="panel">
+        <h3>Valor combustível por mês para Empresa</h3>
+        <div class="col-chart" id="chart-comb-val-emp"></div>
+      </div>
+      <div class="panel">
+        <h3>Valor combustível por mês para Gaúcha</h3>
+        <div class="col-chart" id="chart-comb-val-gau"></div>
+      </div>
+      <div class="panel">
+        <h3>Total combustível em litros por mês para Empresa</h3>
+        <div class="col-chart" id="chart-comb-lit-emp"></div>
+      </div>
+      <div class="panel">
+        <h3>Total combustível em litros por mês para Gaúcha</h3>
+        <div class="col-chart" id="chart-comb-lit-gau"></div>
+      </div>
+      <div class="panel">
+        <h3>Média de combustível (KM/L) por mês para Empresa</h3>
+        <div class="col-chart" id="chart-comb-med-emp"></div>
+      </div>
+      <div class="panel">
+        <h3>Média de combustível (KM/L) por mês para Gaúcha</h3>
+        <div class="col-chart" id="chart-comb-med-gau"></div>
+      </div>
+      <div class="panel">
+        <h3>Total de KM rodado por mês para Empresa</h3>
+        <div class="col-chart" id="chart-comb-km-emp"></div>
+      </div>
+      <div class="panel">
+        <h3>Total de KM rodado por mês para Gaúcha</h3>
+        <div class="col-chart" id="chart-comb-km-gau"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. MEU CARRO (MANUTENÇÃO, PEÇAS E VIDA ÚTIL) -->
+  <section id="p-carro" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Hodômetro Atual 🚗</div>
+        <div class="val" id="car-hodometro" style="color: var(--cyan);">0 km</div>
+        <div class="sub" id="car-modelo-sub">Agile 2010</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Peças e Manutenção 🔧</div>
+        <div class="val" id="car-tot-pecas" style="color: var(--amber);">R$ 0,00</div>
+        <div class="sub" id="car-qtd-pecas">0 registros</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Próxima Troca Mais Perto 🚦</div>
+        <div class="val" id="car-prox-alerta" style="color: var(--green);">—</div>
+        <div class="sub" id="car-prox-alerta-sub">Tudo em dia</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Custo Total do Carro 💰</div>
+        <div class="val" id="car-custo-total" style="color: var(--red);">R$ 0,00</div>
+        <div class="sub" id="car-custo-sub">Peças + Combust. + Financ.</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>
+          <span>🛣️ Radar de Vida Útil (Por KM)</span>
+          <span class="sub-hint">Troca mais recente de cada peça</span>
+        </h3>
+        <div class="car-radar-list" id="car-radar-km"></div>
+      </div>
+      <div class="panel">
+        <h3>
+          <span>📅 Radar de Troca por Tempo (Anual)</span>
+          <span class="sub-hint">Calculado pela Data da Troca</span>
+        </h3>
+        <div class="car-radar-list" id="car-radar-tempo"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Gasto com peças e manutenção por mês</h3>
+        <div class="col-chart" id="chart-car-mes"></div>
+      </div>
+      <div class="panel">
+        <h3>Peças que mais pesaram no bolso</h3>
+        <div class="hbar-list" id="chart-car-pecas" style="max-height:240px; overflow-y:auto; padding-right:6px;"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>📖 Livrinho de Revisões (Histórico Completo de Peças)</span>
+        <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="inp-car-busca" class="drill-search" placeholder="🔎 Buscar peça ou obs..." oninput="renderAll()" />
+          <select id="sel-car-tipo" onchange="renderAll()" style="width:auto; padding:6px 10px; font-size:12px;">
+            <option value="Todos">Todos os Tipos</option>
+            <option value="km">🛣️ Troca por KM</option>
+            <option value="tempo">📅 Troca por Tempo (1 Ano)</option>
+            <option value="reparo">🔧 Sem Troca Frequente</option>
+          </select>
+        </span>
+      </h3>
+      <div class="table-scroll">
+        <table id="tbl-car-hist"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. NOVO LANÇAMENTO DIRETO NA PLANILHA -->
+  <section id="p-lancar" class="page">
+    <div class="panel">
+      <h3>
+        <span>➕ Lançar Novo Registro na Planilha Google Sheets</span>
+        <span id="lancar-conn-badge" class="car-pill info" style="cursor:pointer;" onclick="toggleEndpointConfig()">⚙️ Configurar Conexão</span>
+      </h3>
+
+      <div class="endpoint-box" id="endpoint-config-box" style="display:none;">
+        <div style="font-size:12.5px; color:#CBD5E1; line-height:1.45;">
+          <strong>Como conectar o envio pelo GitHub Pages / App no Celular (1 única vez):</strong><br/>
+          Cole abaixo a URL do seu <strong>App da Web</strong> gerado no Google Apps Script (termina com <code>/exec</code>). Quando você abre o BI de dentro da própria planilha, o envio funciona automaticamente sem precisar configurar nada!
+        </div>
+        <div class="endpoint-row">
+          <input type="url" id="inp-apps-url" class="form-input" style="flex:1; min-width:240px;" placeholder="https://script.google.com/macros/s/.../exec" />
+          <button type="button" class="btn-sync" onclick="saveAppsScriptUrl()">💾 Salvar Link de Envio</button>
+        </div>
+      </div>
+
+      <div class="lancar-tabs">
+        <button type="button" class="lancar-tab-btn active" onclick="switchLancarTab('f-gasto', this)">💳 Gasto / Entrada</button>
+        <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-comb-sem', this)">⛽ Comb. Semanal</button>
+        <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-comb-via', this)">🛣️ Comb. Viagem</button>
+        <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-carro', this)">🚗 Peça / Carro</button>
+        <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-reserva', this)">🛡️ Reserva / Inv.</button>
+      </div>
+
+      <div class="lancar-feedback" id="lancar-feedback"></div>
+
+      <!-- FORM 1: GASTOS ANOTADOS -->
+      <form id="f-gasto" class="lancar-form active" onsubmit="submitLancamento(event, 'gasto')">
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Entrada ou Gasto</label>
+            <select id="lg-tipo" class="form-input">
+              <option value="Gasto">📉 Gasto</option>
+              <option value="Entrada">💹 Entrada</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Categoria</label>
+            <input type="text" id="lg-cat" class="form-input" list="dl-categorias" placeholder="Ex: Alimentacao, Cartão Credito..." required />
+          </div>
+          <div class="form-field">
+            <label>Descrição (Detalhe)</label>
+            <input type="text" id="lg-desc" class="form-input" list="dl-descricoes" placeholder="Ex: Compra Condor, Ifood..." required />
+          </div>
+          <div class="form-field">
+            <label>Valor Total (R$)</label>
+            <input type="number" step="0.01" min="0.01" id="lg-valor" class="form-input" placeholder="0.00" required />
+          </div>
+          <div class="form-field">
+            <label>Data da Compra</label>
+            <input type="date" id="lg-data" class="form-input" required />
+          </div>
+          <div class="form-field">
+            <label>Mês / Ano Referência (Fatura)</label>
+            <div style="display:flex; gap:6px;">
+              <select id="lg-ref-mes" class="form-input">
+                <option value="1">Jan</option><option value="2">Fev</option><option value="3">Mar</option>
+                <option value="4">Abr</option><option value="5">Mai</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Ago</option><option value="9">Set</option>
+                <option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option>
+              </select>
+              <input type="number" id="lg-ref-ano" class="form-input" style="max-width:95px;" min="2020" max="2035" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Tipo Pagamento</label>
+            <select id="lg-pag" class="form-input">
+              <option value="Debito">Débito / Pix</option>
+              <option value="Credito">Crédito</option>
+              <option value="Vale Alimentação">Vale Alimentação</option>
+              <option value="Não Aplicavel">Não Aplicável</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Parcelas (divide automático)</label>
+            <input type="number" id="lg-parcelas" class="form-input" min="1" max="48" value="1" />
+          </div>
+          <div class="form-field">
+            <label>Necessário?</label>
+            <select id="lg-nec" class="form-input">
+              <option value="Necessario">✅ Necessário</option>
+              <option value="Não Necessario">⚠️ Não Necessário</option>
+              <option value="Não Aplicavel">Não Aplicável</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Gasto Fixo?</label>
+            <select id="lg-fixo" class="form-input">
+              <option value="Não Fixo">Não Fixo</option>
+              <option value="Fixo">Fixo</option>
+              <option value="Não Aplicavel">Não Aplicável</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Já está Pago?</label>
+            <select id="lg-pago" class="form-input">
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Observação (Opcional)</label>
+            <input type="text" id="lg-obs" class="form-input" placeholder="Alguma nota..." />
+          </div>
+        </div>
+        <button type="submit" class="btn-save-entry">💾 Salvar em Gastos Anotados</button>
+      </form>
+
+      <!-- FORM 2: COMBUSTÍVEL SEMANAL -->
+      <form id="f-comb-sem" class="lancar-form" onsubmit="submitLancamento(event, 'combSemanal')">
+        <div class="form-grid">
+          <div class="form-field"><label>Data Início Semana</label><input type="date" id="lcs-ini" class="form-input" required /></div>
+          <div class="form-field"><label>Data Final Semana</label><input type="date" id="lcs-fim" class="form-input" required /></div>
+          <div class="form-field"><label>KM Total (Hodômetro)</label><input type="number" id="lcs-kmtot" class="form-input" placeholder="Ex: 156500" required /></div>
+          <div class="form-field"><label>Total KM Rodado Semanal</label><input type="number" step="0.1" id="lcs-kmrod" class="form-input" placeholder="Ex: 85.4" required /></div>
+          <div class="form-field"><label>Consumo Total (Litros)</label><input type="number" step="0.01" id="lcs-lit" class="form-input" placeholder="Ex: 14.5" oninput="calcCombSem()" required /></div>
+          <div class="form-field"><label>Preço do Litro (R$)</label><input type="number" step="0.01" id="lcs-preco" class="form-input" placeholder="Ex: 4.19" oninput="calcCombSem()" required /></div>
+          <div class="form-field"><label>Valor Total (R$)</label><input type="number" step="0.01" id="lcs-val" class="form-input" placeholder="Calculado auto..." required /></div>
+        </div>
+        <button type="submit" class="btn-save-entry">⛽ Salvar em Combustível Semanal</button>
+      </form>
+
+      <!-- FORM 3: COMBUSTÍVEL VIAGEM -->
+      <form id="f-comb-via" class="lancar-form" onsubmit="submitLancamento(event, 'combViagem')">
+        <div class="form-grid">
+          <div class="form-field"><label>Data da Viagem</label><input type="date" id="lcv-data" class="form-input" required /></div>
+          <div class="form-field"><label>Cidade de Viagem</label><input type="text" id="lcv-cid" class="form-input" value="Gaúcha" required /></div>
+          <div class="form-field">
+            <label>Ida / Volta</label>
+            <select id="lcv-iv" class="form-input">
+              <option value="Ida e Volta">Ida e Volta</option>
+              <option value="Ida">Ida</option>
+              <option value="Volta">Volta</option>
+            </select>
+          </div>
+          <div class="form-field"><label>KM Total (Hodômetro)</label><input type="number" id="lcv-kmtot" class="form-input" placeholder="Ex: 156800" required /></div>
+          <div class="form-field"><label>Total KM Rodado Viagem</label><input type="number" step="0.1" id="lcv-kmrod" class="form-input" placeholder="Ex: 240" required /></div>
+          <div class="form-field"><label>Consumo Total (Litros)</label><input type="number" step="0.01" id="lcv-lit" class="form-input" placeholder="Ex: 24.0" oninput="calcCombVia()" required /></div>
+          <div class="form-field"><label>Preço do Litro (R$)</label><input type="number" step="0.01" id="lcv-preco" class="form-input" placeholder="Ex: 4.19" oninput="calcCombVia()" required /></div>
+          <div class="form-field"><label>Valor Total (R$)</label><input type="number" step="0.01" id="lcv-val" class="form-input" placeholder="Calculado auto..." required /></div>
+        </div>
+        <button type="submit" class="btn-save-entry">🛣️ Salvar em Combustível Viagem</button>
+      </form>
+
+      <!-- FORM 4: CARRO (PEÇAS E MANUTENÇÃO) -->
+      <form id="f-carro" class="lancar-form" onsubmit="submitLancamento(event, 'carro')">
+        <div class="form-grid">
+          <div class="form-field"><label>Peça / Serviço</label><input type="text" id="lc-peca" class="form-input" list="dl-pecas" placeholder="Ex: Oléo, Filtro de Ar..." required /></div>
+          <div class="form-field"><label>Preço (R$)</label><input type="number" step="0.01" id="lc-preco" class="form-input" placeholder="0.00" required /></div>
+          <div class="form-field"><label>Data da Compra</label><input type="date" id="lc-dtcomp" class="form-input" required /></div>
+          <div class="form-field"><label>Data da Troca</label><input type="date" id="lc-dttroca" class="form-input" required /></div>
+          <div class="form-field"><label>KM na Troca</label><input type="number" id="lc-kmtroca" class="form-input" placeholder="Ex: 156436" oninput="calcProxTrocaCar()" /></div>
+          <div class="form-field"><label>Vida Útil em KM (0 se não usa KM)</label><input type="number" id="lc-vida" class="form-input" placeholder="Ex: 8000 (óleo)" oninput="calcProxTrocaCar()" /></div>
+          <div class="form-field"><label>KM Próxima Troca (auto)</label><input type="number" id="lc-kmprox" class="form-input" placeholder="Calculado auto..." /></div>
+          <div class="form-field">
+            <label>Troca Feita / Regra</label>
+            <select id="lc-regra" class="form-input">
+              <option value="Sim">Sim (Troca por KM)</option>
+              <option value="Não">Não (Aguardando troca)</option>
+              <option value="Troca com 1 Ano">Troca com 1 Ano</option>
+              <option value="Não Precisa de Troca Frequente">Não Precisa de Troca Frequente</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Observação (Opcional)</label><input type="text" id="lc-obs" class="form-input" placeholder="Ex: Troca com filtro..." /></div>
+        </div>
+        <button type="submit" class="btn-save-entry">🚗 Salvar na Aba Carro</button>
+      </form>
+
+      <!-- FORM 5: RESERVA E INVESTIMENTOS -->
+      <form id="f-reserva" class="lancar-form" onsubmit="submitLancamento(event, 'reserva')">
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Tipo de Movimentação</label>
+            <select id="lr-tipo" class="form-input">
+              <option value="Reserva de Emergência">💹 Depósito (Reserva de Emergência)</option>
+              <option value="Retirado">📤 Retirado</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Valor (R$)</label><input type="number" step="0.01" min="0.01" id="lr-valor" class="form-input" placeholder="0.00" required /></div>
+          <div class="form-field"><label>Data</label><input type="date" id="lr-data" class="form-input" required /></div>
+          <div class="form-field"><label>Descrição (Opcional)</label><input type="text" id="lr-desc" class="form-input" placeholder="Ex: Aporte mensal CDB..." /></div>
+        </div>
+        <button type="submit" class="btn-save-entry">🛡️ Salvar em Reserva e Investimentos</button>
+      </form>
+
+      <datalist id="dl-categorias"></datalist>
+      <datalist id="dl-descricoes"></datalist>
+      <datalist id="dl-pecas"></datalist>
+    </div>
+  </section>
+</main>
+
+<script>
+// Token da planilha criptografado
+const ENC_SHEET_TOKEN = [81,49,40,44,63,88,95,12,104,51,64,82,10,7,97,91,92,108,6,66,101,80,41,36,34,16,92,46,25,49,57,42,17,41,19,91,19,36,66,92,1,1,4,112,7,103,70,103,42,10,30,11,107,17,80,40,60,8,49,23,25,18,110,37,56,86,116,108,12,87,110,11,127,25,110,51,4,5,18,84,19,0,52,80,32,5];
+const AUTH_HASH = 33239839;
+let PUB_BASE = "";
+
+function hashKey(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function unlockSheetUrl(user, pass) {
+  const key = user.trim().toLowerCase() + ":" + pass.trim();
+  if (hashKey(key) !== AUTH_HASH) return false;
+  const pubId = ENC_SHEET_TOKEN.map((n, i) => String.fromCharCode(n ^ key.charCodeAt(i % key.length))).join("");
+  PUB_BASE = "https://docs.google.com/spreadsheets/d/e/" + pubId + "/pub?single=true&output=csv&gid=";
+  return true;
+}
+
+function togglePass() {
+  const inp = document.getElementById("inp-pass");
+  inp.type = inp.type === "password" ? "text" : "password";
+}
+
+function handleLogin(e) {
+  if (e) e.preventDefault();
+  const u = document.getElementById("inp-user").value;
+  const p = document.getElementById("inp-pass").value;
+  const remember = document.getElementById("chk-remember").checked;
+  const errBox = document.getElementById("login-error");
+
+  if (unlockSheetUrl(u, p)) {
+    errBox.style.display = "none";
+    document.getElementById("login-overlay").classList.add("hidden");
+    if (remember) {
+      try { localStorage.setItem("gunz_bi_session_v2", btoa(u.trim() + ":" + p.trim())); } catch (_) {}
+    } else {
+      try { localStorage.removeItem("gunz_bi_session_v2"); } catch (_) {}
+    }
+    loadAllSheets();
+  } else {
+    errBox.style.display = "block";
+  }
+}
+
+function logoutBI() {
+  try { localStorage.removeItem("gunz_bi_session_v2"); } catch (_) {}
+  PUB_BASE = "";
+  document.getElementById("inp-pass").value = "";
+  document.getElementById("login-overlay").classList.remove("hidden");
+}
+
+function checkSavedSession() {
+  try {
+    const saved = localStorage.getItem("gunz_bi_session_v2");
+    if (saved) {
+      const decoded = atob(saved);
+      const sep = decoded.indexOf(":");
+      if (sep > 0) {
+        const u = decoded.slice(0, sep);
+        const p = decoded.slice(sep + 1);
+        if (unlockSheetUrl(u, p)) {
+          document.getElementById("inp-user").value = u;
+          document.getElementById("login-overlay").classList.add("hidden");
+          loadAllSheets();
+          return;
+        }
+      }
+    }
+  } catch (_) {}
+}
+
+const GIDS = {
+  gastos: "40753290",
+  reserva: "1662209616",
+  combSemanal: "1916052873",
+  combViagem: "112678728",
+  carro: "1253645261",
+  casa: "1096794225",
+  mensFacul: "42810361",
+  notaFacul: "931375031"
+};
+
+const MESES_CURTOS = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MAPA_MES_TXT = {
+  "jan":1, "janeiro":1, "fev":2, "fevereiro":2, "mar":3, "março":3, "marco":3,
+  "abr":4, "abril":4, "mai":5, "maio":5, "jun":6, "junho":6, "jul":7, "julho":7,
+  "ago":8, "agosto":8, "set":9, "setembro":9, "out":10, "outubro":10, "nov":11, "novembro":11, "dez":12, "dezembro":12
+};
+
+let DB = {
+  gastos: [], reserva: [], combSemanal: [], combViagem: [], carro: [], casa: [], mensFacul: [], notaFacul: []
+};
+
+// Parser CSV robusto (suporta vírgulas dentro de aspas como "R$ 1.234,56")
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cur = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], next = text[i+1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') { cur += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cur += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(cur.trim()); cur = ""; }
+      else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+        if (ch === '\r') i++;
+        row.push(cur.trim()); rows.push(row); row = []; cur = "";
+      } else { cur += ch; }
+    }
+  }
+  if (cur.length > 0 || row.length > 0) { row.push(cur.trim()); rows.push(row); }
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.trim());
+  return rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : ""; });
+    return obj;
+  });
+}
+
+function parseBRL(str) {
+  if (!str) return 0;
+  const s = String(str).replace(/R\$\s?/gi, "").replace(/\./g, "").replace(",", ".").trim();
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function parseIntPt(str) {
+  if (!str) return 0;
+  const s = String(str).replace(/\./g, "").replace(",", ".").trim();
+  const n = parseInt(s, 10);
+  return isNaN(n) ? 0 : n;
+}
+
+function parseDateBR(str) {
+  if (!str) return 0;
+  const s = String(str).trim();
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime();
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime();
+  const ts = Date.parse(s);
+  return isNaN(ts) ? 0 : ts;
+}
+
+// Extrai { ano, mes } de "out./2024", "01/10/2026", "12/2022", etc.
+function parseMesAno(str, fallbackDateStr) {
+  const tryStr = (s) => {
+    if (!s) return null;
+    s = s.toLowerCase().trim();
+    // Formato dd/mm/yyyy
+    let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return { mes: parseInt(m[2], 10), ano: parseInt(m[3], 10) };
+    // Formato mm/yyyy
+    m = s.match(/^(\d{1,2})\/(\d{4})$/);
+    if (m) return { mes: parseInt(m[1], 10), ano: parseInt(m[2], 10) };
+    // Formato out./2024 ou outubro/2024
+    m = s.match(/^([a-zç]+)\.?\s*\/?\s*(\d{4})$/);
+    if (m && MAPA_MES_TXT[m[1]]) return { mes: MAPA_MES_TXT[m[1]], ano: parseInt(m[2], 10) };
+    return null;
+  };
+  return tryStr(str) || tryStr(fallbackDateStr) || { mes: 0, ano: 0 };
+}
+
+function fmtBRL(v) {
+  return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function goPage(id, title, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('page-title').textContent = title;
+  btn.classList.add('active');
+}
+
+async function fetchTab(gid) {
+  const res = await fetch(PUB_BASE + gid + "&_t=" + Date.now());
+  const txt = await res.text();
+  return parseCSV(txt);
+}
+
+async function loadAllSheets(isManual = false) {
+  const badge = document.getElementById('status-sync');
+  badge.innerHTML = `<span class="live-dot"></span> Atualizando da planilha...`;
+  try {
+    const [gastos, reserva, combSemanal, combViagem, carro, casa, mensFacul, notaFacul] = await Promise.all([
+      fetchTab(GIDS.gastos),
+      fetchTab(GIDS.reserva),
+      fetchTab(GIDS.combSemanal),
+      fetchTab(GIDS.combViagem),
+      fetchTab(GIDS.carro),
+      fetchTab(GIDS.casa),
+      fetchTab(GIDS.mensFacul),
+      fetchTab(GIDS.notaFacul)
+    ]);
+
+    DB.gastos = gastos.filter(r => r['Entraga/Gasto'] || r['Valor']).map(r => {
+      const ma = parseMesAno(r['Mes/Ano Referencia'], r['Data Compra']);
+      return {
+        categoria: r['Categoria'] || "Sem Categoria",
+        descricao: r['Descricao'] || "",
+        dataCompra: r['Data Compra'] || "",
+        valor: parseBRL(r['Valor']),
+        pago: r['Pago'] || "",
+        tipoPag: r['Tipo Pagamento'] || "Não Aplicavel",
+        necessario: r['Necessario'] || "Não Aplicavel",
+        tipo: r['Entraga/Gasto'] || "",
+        fixo: r['Gasto Fixo'] || r['Gasto Fixo '] || "Não Aplicavel",
+        mes: ma.mes,
+        ano: ma.ano
+      };
+    });
+
+    DB.reserva = reserva.filter(r => r['Valor'] && r['Tipo Investimento']).map(r => {
+      const ma = parseMesAno(r['MesID']);
+      return {
+        mes: parseInt(r['Mes'], 10) || ma.mes,
+        ano: parseInt(r['Ano'], 10) || ma.ano,
+        valor: parseBRL(r['Valor']),
+        tipo: r['Tipo Investimento']
+      };
+    });
+
+    DB.combSemanal = combSemanal.filter(r => r['VALOR TOTAL'] || r['TOTAL KM RODADO SEMANAL']).map(r => {
+      const ma = parseMesAno(r['MesID'], r['DATA INICIO SEMANA']);
+      return {
+        mes: ma.mes,
+        ano: ma.ano,
+        kmRodado: parseBRL(r['TOTAL KM RODADO SEMANAL']),
+        litros: parseBRL(r['CONSUMO TOTAL LITROS']),
+        kmTotal: parseIntPt(r['KM TOTAL']),
+        valor: parseBRL(r['VALOR TOTAL'])
+      };
+    });
+
+    DB.combViagem = combViagem.filter(r => r['VALOR TOTAL'] || r['TOTAL KM RODADO VIAGEM']).map(r => {
+      const ma = parseMesAno(r['DATA']);
+      return {
+        mes: ma.mes,
+        ano: ma.ano,
+        kmRodado: parseBRL(r['TOTAL KM RODADO VIAGEM']),
+        litros: parseBRL(r['CONSUMO TOTAL LITROS']),
+        kmTotal: parseIntPt(r['KM TOTAL']),
+        cidade: r['Cidade de Viagem'] || "",
+        valor: parseBRL(r['VALOR TOTAL']),
+        metade: parseBRL(r['VALOR DIVIDIDO PRA 2'])
+      };
+    });
+
+    DB.carro = carro.filter(r => r['Peça']).map(r => {
+      const findCol = (targets) => Object.keys(r).find(k => {
+        const kn = k.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        return targets.includes(kn);
+      });
+      const colDataCompra = findCol(['data da compra', 'data compra']);
+      const colDataTroca = findCol(['data da troca', 'data troca']);
+      const colKmTroca = findCol(['km na troca', 'km troca']);
+      const colKmProx = findCol(['km proxima troca']);
+      const colVidaUtil = findCol(['vida util']);
+      const colTrocaFeita = findCol(['troca feita ?', 'troca feita', 'status']);
+      const colObs = findCol(['observacao', 'obs']);
+      const colModelo = findCol(['modelo']);
+      const colAnoCarro = findCol(['ano do carro', 'ano carro']);
+
+      const dataCompraStr = colDataCompra ? (r[colDataCompra] || "").trim() : "";
+      const dataTrocaStr = colDataTroca ? (r[colDataTroca] || "").trim() : "";
+      const ma = parseMesAno(dataTrocaStr, dataCompraStr);
+      const kmTroca = parseIntPt(colKmTroca ? r[colKmTroca] : r['KM na Troca']);
+      const kmProx = parseIntPt(colKmProx ? r[colKmProx] : r['KM Proxima Troca']);
+      const vidaUtil = parseIntPt(colVidaUtil ? r[colVidaUtil] : r['Vida Util']);
+      const trocaFeita = colTrocaFeita ? (r[colTrocaFeita] || "").trim() : "";
+      const tfNorm = trocaFeita.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+      let tipoManut = "reparo";
+      if (kmProx > 0) {
+        tipoManut = "km";
+      } else if (tfNorm.includes("1 ano") || tfNorm.includes("anual") || tfNorm.includes("ano") || tfNorm.includes("meses")) {
+        tipoManut = "tempo";
+      }
+
+      return {
+        peca: (r['Peça'] || "").trim(),
+        modelo: colModelo ? (r[colModelo] || "").trim() : "Agile",
+        anoCarro: colAnoCarro ? (r[colAnoCarro] || "").trim() : "2010",
+        preco: parseBRL(r['Preço']),
+        dataCompra: dataCompraStr,
+        dataTroca: dataTrocaStr,
+        dataTrocaTs: parseDateBR(dataTrocaStr) || parseDateBR(dataCompraStr),
+        ano: ma.ano,
+        mes: ma.mes,
+        kmTroca,
+        kmProx,
+        vidaUtil: vidaUtil || (kmProx > kmTroca ? kmProx - kmTroca : 0),
+        trocaFeita,
+        tipoManut,
+        obs: colObs ? (r[colObs] || "").trim() : ""
+      };
+    });
+
+    DB.casa = casa.filter(r => r['Mes'] || r['Total Gasto']).map(r => {
+      const ma = parseMesAno(r['MesID']);
+      const mesNum = MAPA_MES_TXT[(r['Mes'] || "").toLowerCase().trim()] || ma.mes;
+      const anoNum = parseInt(r['Ano'], 10) || ma.ano;
+      return {
+        mesNome: r['Mes'] || "",
+        mes: mesNum,
+        ano: anoNum,
+        aluguel: parseBRL(r['Aluguel']),
+        condominio: parseBRL(r['Condominio']),
+        luz: parseBRL(r['Luz']),
+        agua: parseBRL(r['Agua']),
+        internet: parseBRL(r['Internet']),
+        total: parseBRL(r['Total Gasto']),
+        obs: r['Observação'] || ""
+      };
+    });
+
+    DB.mensFacul = mensFacul.filter(r => r['Ano'] || r['Valor']).map(r => {
+      const mesNum = MAPA_MES_TXT[(r['Mes'] || "").toLowerCase().trim()] || parseMesAno(r['MesID']).mes;
+      const colUniKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'universidade');
+      const colMesIdKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'mesid');
+      return {
+        ano: parseInt(r['Ano'], 10) || 0,
+        mes: mesNum,
+        mesId: (colMesIdKey ? r[colMesIdKey] : (r['MesID'] || "")).trim(),
+        uni: (colUniKey ? r[colUniKey] : (r['Universidade'] || "")).trim(),
+        valor: parseBRL(r['Valor']),
+        pago: r['Pago'] || "",
+        obs: r['Observacao'] || ""
+      };
+    });
+
+    DB.notaFacul = notaFacul.filter(r => r['Materia']).map(r => {
+      const colMesIdKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'mesid');
+      return {
+        uni: (r['Universidade'] || "").trim(),
+        modulo: r['Modulo'] || "",
+        ano: parseInt(r['Ano'], 10) || 0,
+        mesId: (colMesIdKey ? r[colMesIdKey] : (r['MesID'] || "")).trim(),
+        materia: r['Materia'] || "",
+        nota: parseBRL(r['Nota Total'])
+      };
+    });
+
+    populateFilters();
+    renderAll();
+
+    const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    badge.innerHTML = `<span class="live-dot"></span> Ao Vivo do Google Sheets (${hora})`;
+  } catch (err) {
+    console.error(err);
+    badge.innerHTML = `⚠️ Erro de rede ao ler planilha`;
+  }
+}
+
+let CAT_DRILL = "";
+let SHOW_BOTTOM_DRILL = false;
+
+function selectCatDrill(cat) {
+  if (!cat || CAT_DRILL === cat) {
+    CAT_DRILL = "";
+    SHOW_BOTTOM_DRILL = false;
+  } else {
+    CAT_DRILL = cat;
+    SHOW_BOTTOM_DRILL = true;
+  }
+  renderAll();
+}
+
+function hideBottomDrill() {
+  SHOW_BOTTOM_DRILL = false;
+  const panel = document.getElementById('panel-drill-desc');
+  if (panel) panel.style.display = 'none';
+}
+
+function populateFilters() {
+  const selAno = document.getElementById('sel-ano');
+  const curAno = selAno.value;
+  const anosSet = new Set();
+  DB.gastos.forEach(x => { if (x.ano >= 2020 && x.ano <= 2030) anosSet.add(x.ano); });
+  DB.casa.forEach(x => { if (x.ano >= 2020 && x.ano <= 2030) anosSet.add(x.ano); });
+  DB.mensFacul.forEach(x => { if (x.ano >= 2020 && x.ano <= 2030) anosSet.add(x.ano); });
+  DB.carro.forEach(x => { if (x.ano >= 2020 && x.ano <= 2030) anosSet.add(x.ano); });
+  const anos = Array.from(anosSet).sort((a,b) => b - a);
+  selAno.innerHTML = `<option value="Todos">Todos</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  if (anos.includes(parseInt(curAno, 10)) || curAno === "Todos") selAno.value = curAno;
+
+  const selUni = document.getElementById('sel-uni');
+  const curUni = selUni.value;
+  const mapUniNorm = {};
+  [...DB.notaFacul.map(x => x.uni), ...DB.mensFacul.map(x => x.uni)].filter(Boolean).forEach(u => {
+    const key = u.trim().toLowerCase();
+    if (key && !mapUniNorm[key]) mapUniNorm[key] = u.trim();
+  });
+  const unis = Object.values(mapUniNorm);
+  selUni.innerHTML = `<option value="Todas">Todas</option>` + unis.map(u => `<option value="${u}">${u}</option>`).join('');
+  if (unis.some(u => u.toLowerCase() === curUni.toLowerCase()) || curUni === "Todas") selUni.value = curUni;
+
+  // Autocomplete dos formulários de Novo Lançamento
+  const cats = Array.from(new Set(DB.gastos.map(x => x.categoria).filter(Boolean))).sort();
+  const descs = Array.from(new Set(DB.gastos.map(x => x.descricao).filter(Boolean))).slice(-80);
+  const pecas = Array.from(new Set(DB.carro.map(x => x.peca).filter(Boolean))).sort();
+  const dlCat = document.getElementById('dl-categorias');
+  const dlDesc = document.getElementById('dl-descricoes');
+  const dlPec = document.getElementById('dl-pecas');
+  if (dlCat) dlCat.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join('');
+  if (dlDesc) dlDesc.innerHTML = descs.map(d => `<option value="${d.replace(/"/g, '&quot;')}"></option>`).join('');
+  if (dlPec) dlPec.innerHTML = pecas.map(p => `<option value="${p.replace(/"/g, '&quot;')}"></option>`).join('');
+}
+
+function matchFilter(item, anoSel, mesSel) {
+  if (anoSel !== "Todos" && item.ano !== parseInt(anoSel, 10)) return false;
+  if (mesSel !== "Todos" && item.mes !== parseInt(mesSel, 10)) return false;
+  return true;
+}
+
+function makeCols(containerId, labels, values, color, prefix = "R$ ", decimals = 0) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const max = Math.max(...values.map(v => Math.abs(v)), 1);
+  el.innerHTML = labels.map((lbl, i) => {
+    const v = values[i] || 0;
+    const h = Math.max(Math.round((Math.abs(v) / max) * 130), 4);
+    const txt = prefix === "R$ "
+      ? "R$ " + v.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+      : v.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return `<div class="col-item">
+      <span class="col-val">${txt}</span>
+      <div class="col-bar" style="height:${h}px; background:${color};"></div>
+      <span class="col-lbl">${lbl}</span>
+    </div>`;
+  }).join('');
+}
+
+function makeDualCols(containerId, labels, valsGreen, valsRed) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const max = Math.max(...valsGreen, ...valsRed, 1);
+  el.innerHTML = labels.map((lbl, i) => {
+    const vg = valsGreen[i] || 0;
+    const vr = valsRed[i] || 0;
+    const hg = Math.max(Math.round((vg / max) * 125), 3);
+    const hr = Math.max(Math.round((vr / max) * 125), 3);
+    return `<div class="dual-col-group">
+      <span class="col-val" style="color:var(--green);font-size:9.5px;">${vg > 0 ? 'R$ ' + Math.round(vg).toLocaleString('pt-BR') : ''}</span>
+      <span class="col-val" style="color:var(--red);font-size:9.5px;">${vr > 0 ? 'R$ ' + Math.round(vr).toLocaleString('pt-BR') : ''}</span>
+      <div class="dual-bars">
+        <div class="dual-bar" style="height:${hg}px;background:var(--green);" title="Entrada/Inv: ${fmtBRL(vg)}"></div>
+        <div class="dual-bar" style="height:${hr}px;background:var(--red);" title="Gasto/Ret: ${fmtBRL(vr)}"></div>
+      </div>
+      <span class="col-lbl">${lbl}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  const anoSel = document.getElementById('sel-ano').value;
+  const mesSel = document.getElementById('sel-mes').value;
+  const modo = document.getElementById('sel-modo').value;
+  const uniSel = document.getElementById('sel-uni').value;
+
+  const isGastoValido = (g) => g.tipo === "Gasto" && (modo === "bruto" || g.categoria !== "Fatura Cartão");
+
+  // 1. Filtrar Gastos Anotados
+  const gastosFilt = DB.gastos.filter(g => matchFilter(g, anoSel, mesSel));
+  const entradas = gastosFilt.filter(g => g.tipo === "Entrada").reduce((s, x) => s + x.valor, 0);
+  const despesas = gastosFilt.filter(isGastoValido).reduce((s, x) => s + x.valor, 0);
+  const sobra = entradas - despesas;
+
+  // Reserva filtrada e total
+  const resFilt = DB.reserva.filter(r => matchFilter(r, anoSel, mesSel));
+  const resDep = resFilt.filter(r => r.tipo === "Reserva de Emergência").reduce((s, x) => s + x.valor, 0);
+  const resRet = resFilt.filter(r => r.tipo === "Retirado").reduce((s, x) => s + x.valor, 0);
+  const resSaldoPeriodo = resDep - resRet;
+
+  // Capa Inicial + Topo Visão Geral + Detalhe Gastos
+  document.getElementById('home-entradas').textContent = fmtBRL(entradas);
+  document.getElementById('home-despesas').textContent = fmtBRL(despesas);
+  document.getElementById('home-saldo').textContent = fmtBRL(sobra);
+  document.getElementById('home-saldo').style.color = sobra >= 0 ? 'var(--green)' : 'var(--red)';
+
+  document.getElementById('vg-entrada').textContent = fmtBRL(entradas);
+  document.getElementById('vg-despesa').textContent = fmtBRL(despesas);
+  document.getElementById('vg-reserva-saldo').textContent = fmtBRL(resSaldoPeriodo);
+  document.getElementById('vg-reserva-sub').textContent = `Depositado: ${fmtBRL(resDep)}`;
+  document.getElementById('vg-retirado').textContent = fmtBRL(resRet);
+
+  document.getElementById('dg-entrada').textContent = fmtBRL(entradas);
+  document.getElementById('dg-despesa').textContent = fmtBRL(despesas);
+  document.getElementById('dg-dif').textContent = fmtBRL(sobra);
+  document.getElementById('dg-dif').style.color = sobra >= 0 ? 'var(--green)' : 'var(--red)';
+
+  const qtdNaoNec = gastosFilt.filter(g => isGastoValido(g) && g.necessario === "Não Necessario").length;
+  const qtdNec = gastosFilt.filter(g => isGastoValido(g) && g.necessario === "Necessario").length;
+  const valNaoNec = gastosFilt.filter(g => isGastoValido(g) && g.necessario === "Não Necessario").reduce((s,x)=>s+x.valor,0);
+  document.getElementById('dg-nec').textContent = `${qtdNaoNec} Não Necessário | ${qtdNec} Necessário`;
+  document.getElementById('dg-nec-sub').textContent = `Gasto Não Necessário: ${fmtBRL(valNaoNec)}`;
+
+  // Séries mensais (1..12) para o Ano selecionado (ou todos os anos somados por mês)
+  const mesesIdx = [1,2,3,4,5,6,7,8,9,10,11,12];
+  const lblMeses = mesesIdx.map(m => MESES_CURTOS[m]);
+  const entPorMes = mesesIdx.map(m => DB.gastos.filter(g => matchFilter(g, anoSel, String(m)) && g.tipo === "Entrada").reduce((s,x)=>s+x.valor,0));
+  const gasPorMes = mesesIdx.map(m => DB.gastos.filter(g => matchFilter(g, anoSel, String(m)) && isGastoValido(g)).reduce((s,x)=>s+x.valor,0));
+  makeDualCols('chart-vg-mes', lblMeses, entPorMes, gasPorMes);
+
+  // Tipo de pagamento
+  const pags = ["Debito", "Credito", "Vale Alimentação"];
+  const pagVals = pags.map(p => gastosFilt.filter(g => isGastoValido(g) && g.tipoPag === p).reduce((s,x)=>s+x.valor,0));
+  makeCols('chart-vg-pag', ["Débito", "Crédito", "Vale Alim."], pagVals, 'var(--blue)');
+  makeCols('chart-dg-pag', ["Débito", "Crédito", "Vale Alim."], pagVals, 'var(--blue)');
+
+  // Fixo vs Não Fixo
+  const fixos = ["Não Fixo", "Fixo"];
+  const fixoVals = fixos.map(f => gastosFilt.filter(g => isGastoValido(g) && g.fixo === f).reduce((s,x)=>s+x.valor,0));
+  makeCols('chart-dg-fixo', ["Não Fixo", "Fixo"], fixoVals, 'var(--cyan)');
+
+  // Reserva por mês
+  const invPorMes = mesesIdx.map(m => DB.reserva.filter(r => matchFilter(r, anoSel, String(m)) && r.tipo === "Reserva de Emergência").reduce((s,x)=>s+x.valor,0));
+  const retPorMes = mesesIdx.map(m => DB.reserva.filter(r => matchFilter(r, anoSel, String(m)) && r.tipo === "Retirado").reduce((s,x)=>s+x.valor,0));
+  makeDualCols('chart-vg-inv', lblMeses, invPorMes, retPorMes);
+  makeDualCols('chart-reserva-mes', lblMeses, invPorMes, retPorMes);
+  document.getElementById('res-dep').textContent = fmtBRL(resDep);
+  document.getElementById('res-ret').textContent = fmtBRL(resRet);
+  document.getElementById('res-liq').textContent = fmtBRL(resSaldoPeriodo);
+
+  // Categorias Detalhe Gastos + Drill-through por Descrição
+  const gastosValidos = gastosFilt.filter(isGastoValido);
+  const mapCat = {};
+  gastosValidos.forEach(g => { mapCat[g.categoria] = (mapCat[g.categoria] || 0) + g.valor; });
+  const listaCat = Object.entries(mapCat).sort((a,b) => b[1] - a[1]);
+  const maxCat = Math.max(...listaCat.map(x => x[1]), 1);
+
+  document.getElementById('chart-dg-cat').innerHTML = listaCat.map(([cat, val], idx) => {
+    const isSel = CAT_DRILL === cat;
+    const catSafe = cat.replace(/'/g, "\\'");
+    let subHtml = "";
+    if (isSel) {
+      const mapSub = {};
+      gastosValidos.filter(g => g.categoria === cat).forEach(g => {
+        const d = (g.descricao || "Sem Descrição").trim();
+        if (!mapSub[d]) mapSub[d] = { val: 0, qtd: 0 };
+        mapSub[d].val += g.valor;
+        mapSub[d].qtd++;
+      });
+      const subLista = Object.entries(mapSub).sort((a,b) => b[1].val - a[1].val);
+      const maxSub = Math.max(...subLista.map(x => x[1].val), 1);
+      subHtml = `<div class="drill-subbox">` + subLista.map(([d, info]) => {
+        const pct = val > 0 ? ((info.val / val) * 100).toFixed(1) : "0.0";
+        return `<div class="hbar-item">
+          <div class="hbar-head">
+            <span style="color:#E2E8F0;">↳ ${d} <small style="color:var(--muted)">(${info.qtd}x • ${pct}%)</small></span>
+            <strong style="color:var(--cyan);">${fmtBRL(info.val)}</strong>
+          </div>
+          <div class="hbar-track" style="height:8px;"><div class="hbar-fill" style="width:${Math.round(info.val/maxSub*100)}%;background:var(--cyan)"></div></div>
+        </div>`;
+      }).join('') + `</div>`;
+    }
+    return `<div>
+      <div class="hbar-item cat-clickable ${isSel ? 'selected' : ''}" onclick="selectCatDrill('${catSafe}')">
+        <div class="hbar-head">
+          <span>${isSel ? '▾' : '▸'} ${cat}</span>
+          <strong>${fmtBRL(val)}</strong>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(val/maxCat*100)}%;background:${idx===0?'var(--purple)':'var(--red)'}"></div></div>
+      </div>
+      ${subHtml}
+    </div>`;
+  }).join('');
+
+  // Novo Gráfico Abaixo: Detalhamento por Descrição (Drill-through) - Oculto até filtrar
+  const panelDrill = document.getElementById('panel-drill-desc');
+  if (panelDrill) {
+    panelDrill.style.display = (SHOW_BOTTOM_DRILL && CAT_DRILL) ? 'flex' : 'none';
+  }
+  const badgeDrill = document.getElementById('badge-cat-drill');
+  if (badgeDrill) {
+    badgeDrill.innerHTML = CAT_DRILL
+      ? `📂 Categoria: ${CAT_DRILL} &nbsp;✖`
+      : `📂 Todas as Categorias`;
+  }
+  const buscaDesc = (document.getElementById('inp-busca-desc')?.value || "").trim().toLowerCase();
+  const limitDesc = parseInt(document.getElementById('sel-limit-desc')?.value || "15", 10);
+  const baseDescGastos = gastosValidos.filter(g => {
+    if (CAT_DRILL && g.categoria !== CAT_DRILL) return false;
+    if (buscaDesc && !(g.descricao || "").toLowerCase().includes(buscaDesc) && !(g.categoria || "").toLowerCase().includes(buscaDesc)) return false;
+    return true;
+  });
+  const totalBaseDesc = Math.max(baseDescGastos.reduce((s,x)=>s+x.valor, 0), 1);
+  const mapDesc = {};
+  baseDescGastos.forEach(g => {
+    const d = (g.descricao || "Sem Descrição").trim();
+    if (!mapDesc[d]) mapDesc[d] = { val: 0, qtd: 0, cat: g.categoria };
+    mapDesc[d].val += g.valor;
+    mapDesc[d].qtd++;
+  });
+  const listaDesc = Object.entries(mapDesc).sort((a,b) => b[1].val - a[1].val).slice(0, limitDesc);
+  const maxDesc = Math.max(...listaDesc.map(x => x[1].val), 1);
+  const elChartDesc = document.getElementById('chart-dg-desc');
+  if (elChartDesc) {
+    elChartDesc.innerHTML = listaDesc.length ? listaDesc.map(([desc, info], i) => {
+      const pct = ((info.val / totalBaseDesc) * 100).toFixed(1);
+      return `<div class="hbar-item">
+        <div class="hbar-head">
+          <span>${i+1}. <strong>${desc}</strong> <small style="color:var(--muted)">(${info.cat} • ${info.qtd}x)</small></span>
+          <strong>${fmtBRL(info.val)} <small style="color:var(--cyan)">(${pct}%)</small></strong>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(info.val/maxDesc*100)}%;background:${i===0?'var(--cyan)':'var(--blue)'}"></div></div>
+      </div>`;
+    }).join('') : `<div style="color:var(--muted); font-size:13px; padding:8px 0;">Nenhum lançamento encontrado para este filtro.</div>`;
+  }
+
+  // Tabela últimos lançamentos (também respeita o Drill-through de categoria e busca!)
+  const ultimos = baseDescGastos.slice(-12).reverse();
+  document.getElementById('tbl-ultimos-gastos').innerHTML = `
+    <thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Valor</th></tr></thead>
+    <tbody>${ultimos.map(u => `<tr><td>${u.dataCompra}</td><td>${u.categoria}</td><td>${u.descricao}</td><td>${fmtBRL(u.valor)}</td></tr>`).join('')}</tbody>
+  `;
+
+  // 4. CONTAS DE CASA
+  const casaFilt = DB.casa.filter(c => matchFilter(c, anoSel, mesSel) && c.total > 0);
+  const ultimoCasa = casaFilt.length > 0 ? casaFilt[casaFilt.length - 1] : (DB.casa.filter(c=>c.total>0).slice(-1)[0] || {});
+  document.getElementById('casa-luz').textContent = fmtBRL(ultimoCasa.luz || 0);
+  document.getElementById('casa-int').textContent = fmtBRL(ultimoCasa.internet || 0);
+  document.getElementById('casa-cond').textContent = fmtBRL(ultimoCasa.condominio || 0);
+  document.getElementById('casa-alug').textContent = fmtBRL(ultimoCasa.aluguel || 0);
+  document.getElementById('casa-tot').textContent = fmtBRL(ultimoCasa.total || 0);
+  document.getElementById('casa-ref-lbl').textContent = `Ref: ${ultimoCasa.mesNome || ''}/${ultimoCasa.ano || ''}`;
+
+  const casaPorMes = mesesIdx.map(m => DB.casa.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.total,0));
+  makeCols('chart-vg-casa', lblMeses, casaPorMes, 'var(--blue)');
+  makeCols('chart-casa-mes', lblMeses, casaPorMes, 'var(--blue)');
+
+  const totAlug = casaFilt.reduce((s,x)=>s+x.aluguel,0);
+  const totLuz  = casaFilt.reduce((s,x)=>s+x.luz,0);
+  const totInt  = casaFilt.reduce((s,x)=>s+x.internet,0);
+  const totCond = casaFilt.reduce((s,x)=>s+x.condominio,0);
+  const somaCasa = Math.max(totAlug + totLuz + totInt + totCond, 1);
+  const itensCasa = [
+    { n: "Aluguel", v: totAlug, c: "var(--blue)" },
+    { n: "Luz", v: totLuz, c: "var(--amber)" },
+    { n: "Internet", v: totInt, c: "var(--cyan)" },
+    { n: "Condomínio", v: totCond, c: "var(--purple)" }
+  ].sort((a,b)=>b.v-a.v);
+  document.getElementById('chart-casa-div').innerHTML = itensCasa.map(it => `
+    <div class="hbar-item">
+      <div class="hbar-head"><span>${it.n}</span><strong>${fmtBRL(it.v)} (${(it.v/somaCasa*100).toFixed(1)}%)</strong></div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(it.v/somaCasa*100)}%;background:${it.c}"></div></div>
+    </div>
+  `).join('');
+
+  const obsCasa = casaFilt.filter(c => c.obs);
+  document.getElementById('tbl-casa-obs').innerHTML = `
+    <thead><tr><th>Mês/Ano</th><th>Observação</th><th>Total</th></tr></thead>
+    <tbody>${obsCasa.map(o => `<tr><td>${o.mesNome}/${o.ano}</td><td>${o.obs}</td><td>${fmtBRL(o.total)}</td></tr>`).join('')}</tbody>
+  `;
+
+  // 5. FACULDADE (Filtra Mensalidades e Notas por Universidade + Vínculo MesID/Ano)
+  const matchUniMens = (m) => {
+    if (uniSel === "Todas") return true;
+    if (m.uni) return m.uni.toLowerCase() === uniSel.toLowerCase();
+    // Caso alguma linha antiga esteja sem Universidade preenchida, vincula por MesID ou Ano com a aba Nota Faculdade
+    if (m.mesId && DB.notaFacul.some(n => n.mesId && n.mesId === m.mesId && n.uni.toLowerCase() === uniSel.toLowerCase())) return true;
+    return DB.notaFacul.some(n => n.ano === m.ano && n.uni.toLowerCase() === uniSel.toLowerCase());
+  };
+
+  const mensFilt = DB.mensFacul.filter(m => matchFilter(m, anoSel, mesSel) && matchUniMens(m));
+  const totFac = mensFilt.reduce((s,x)=>s+x.valor,0);
+  const pendFac = mensFilt.filter(x => x.pago === "Não").reduce((s,x)=>s+x.valor,0);
+  document.getElementById('fac-total').textContent = fmtBRL(totFac);
+  document.getElementById('fac-pend').textContent = fmtBRL(pendFac);
+
+  const facPorMes = mesesIdx.map(m => DB.mensFacul.filter(x => matchFilter(x, anoSel, String(m)) && matchUniMens(x)).reduce((s,y)=>s+y.valor,0));
+  makeCols('chart-fac-mens', lblMeses, facPorMes, 'var(--green)');
+
+  const notasFilt = DB.notaFacul.filter(n => {
+    if (anoSel !== "Todos" && n.ano !== parseInt(anoSel, 10)) return false;
+    if (uniSel !== "Todas" && n.uni.toLowerCase() !== uniSel.toLowerCase()) return false;
+    return n.nota > 0;
+  });
+  const mediaNotas = notasFilt.length ? (notasFilt.reduce((s,x)=>s+x.nota,0) / notasFilt.length) : 0;
+  document.getElementById('fac-media').textContent = mediaNotas.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  document.getElementById('fac-qtd').textContent = notasFilt.length;
+
+  const notasOrd = [...notasFilt].sort((a,b) => b.nota - a.nota);
+  document.getElementById('chart-fac-mat').innerHTML = notasOrd.map(n => `
+    <div class="hbar-item">
+      <div class="hbar-head"><span>${n.materia} <small style="color:var(--muted)">(${n.uni})</small></span><strong>${n.nota.toFixed(1)}</strong></div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(n.nota*10, 100)}%;background:var(--blue)"></div></div>
+    </div>
+  `).join('');
+
+  const mapMod = {};
+  notasFilt.forEach(n => {
+    if (!mapMod[n.modulo]) mapMod[n.modulo] = { s: 0, c: 0 };
+    mapMod[n.modulo].s += n.nota; mapMod[n.modulo].c++;
+  });
+  const listaMod = Object.entries(mapMod).map(([mod, o]) => ({ mod, med: o.s / o.c })).sort((a,b)=>b.med - a.med);
+  document.getElementById('chart-fac-mod').innerHTML = listaMod.map(m => `
+    <div class="hbar-item">
+      <div class="hbar-head"><span>${m.mod}</span><strong>${m.med.toFixed(1)}</strong></div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(m.med*10, 100)}%;background:var(--cyan)"></div></div>
+    </div>
+  `).join('');
+
+  // 7. COMBUSTÍVEL (EMPRESA VS GAÚCHA)
+  const empValMes = mesesIdx.map(m => DB.combSemanal.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.valor,0));
+  const gauValMes = mesesIdx.map(m => DB.combViagem.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.valor,0));
+
+  const empLitMes = mesesIdx.map(m => DB.combSemanal.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.litros,0));
+  const gauLitMes = mesesIdx.map(m => DB.combViagem.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.litros,0));
+
+  const empKmMes  = mesesIdx.map(m => DB.combSemanal.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.kmRodado,0));
+  const gauKmMes  = mesesIdx.map(m => DB.combViagem.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.kmRodado,0));
+
+  const empMedMes = mesesIdx.map((_, i) => empLitMes[i] > 0 ? empKmMes[i] / empLitMes[i] : 0);
+  const gauMedMes = mesesIdx.map((_, i) => gauLitMes[i] > 0 ? gauKmMes[i] / gauLitMes[i] : 0);
+
+  makeCols('chart-vg-gaucha', lblMeses, gauValMes, 'var(--blue)', "R$ ", 0);
+  makeCols('chart-vg-empresa', lblMeses, empValMes, 'var(--blue)', "R$ ", 0);
+
+  makeCols('chart-comb-val-emp', lblMeses, empValMes, 'var(--blue)', "R$ ", 2);
+  makeCols('chart-comb-val-gau', lblMeses, gauValMes, 'var(--blue)', "R$ ", 2);
+  makeCols('chart-comb-lit-emp', lblMeses, empLitMes, 'var(--cyan)', "", 1);
+  makeCols('chart-comb-lit-gau', lblMeses, gauLitMes, 'var(--cyan)', "", 1);
+  makeCols('chart-comb-med-emp', lblMeses, empMedMes, 'var(--green)', "", 1);
+  makeCols('chart-comb-med-gau', lblMeses, gauMedMes, 'var(--green)', "", 1);
+  makeCols('chart-comb-km-emp',  lblMeses, empKmMes,  'var(--purple)', "", 1);
+  makeCols('chart-comb-km-gau',  lblMeses, gauKmMes,  'var(--purple)', "", 1);
+
+  const maxHodometro = Math.max(
+    ...DB.combSemanal.map(x => x.kmTotal),
+    0
+  );
+  const isPecaOleo = (peca) => (peca || "")
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .includes('oleo');
+  const oleoItens = DB.carro
+    .filter(c => isPecaOleo(c.peca) && c.kmProx > 0)
+    .sort((a, b) => (b.dataTrocaTs - a.dataTrocaTs) || (b.kmProx - a.kmProx));
+  const oleoItem = oleoItens[0] || null;
+  const proxOleo = oleoItem ? oleoItem.kmProx : 0;
+  const faltaOleo = proxOleo - maxHodometro;
+
+  document.getElementById('comb-hodometro').textContent = maxHodometro.toLocaleString('pt-BR') + " km";
+  document.getElementById('comb-oleo-sub').textContent = !oleoItem
+    ? `ℹ️ Sem registro de próxima troca de óleo na aba Carro`
+    : (faltaOleo > 0
+      ? `🟢 Faltam ${faltaOleo.toLocaleString('pt-BR')} km para trocar o óleo (${proxOleo.toLocaleString('pt-BR')} km)`
+      : `🔴 Troca de óleo vencida! (${proxOleo.toLocaleString('pt-BR')} km)`);
+
+  const totEmp = empValMes.reduce((a,b)=>a+b,0);
+  const totGau = gauValMes.reduce((a,b)=>a+b,0);
+  document.getElementById('comb-tot-emp').textContent = fmtBRL(totEmp);
+  document.getElementById('comb-sub-emp').textContent = `${empKmMes.reduce((a,b)=>a+b,0).toFixed(0)} km | ${empLitMes.reduce((a,b)=>a+b,0).toFixed(1)} L`;
+  document.getElementById('comb-tot-gau').textContent = fmtBRL(totGau);
+  document.getElementById('comb-sub-gau').textContent = `${gauKmMes.reduce((a,b)=>a+b,0).toFixed(0)} km | ${gauLitMes.reduce((a,b)=>a+b,0).toFixed(1)} L`;
+
+  // 8. MEU CARRO (MANUTENÇÃO, PEÇAS E RADAR DE VIDA ÚTIL)
+  const normTxt = (s) => (s || "").trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const carroFilt = DB.carro.filter(c => matchFilter(c, anoSel, mesSel));
+  const totPecas = carroFilt.reduce((s, x) => s + x.preco, 0);
+  const modeloInfo = DB.carro.find(c => c.modelo) || { modelo: "Agile", anoCarro: "2010" };
+
+  // Custo total real do carro no período (Peças + Combustível + Financiamento)
+  const combEmpFilt = DB.combSemanal.filter(c => matchFilter(c, anoSel, mesSel)).reduce((s, x) => s + x.valor, 0);
+  const combGauFilt = DB.combViagem.filter(c => matchFilter(c, anoSel, mesSel)).reduce((s, x) => s + x.valor, 0);
+  const combFiltTotal = combEmpFilt + combGauFilt;
+  const finanCarroFilt = gastosFilt
+    .filter(g => isGastoValido(g) && normTxt(g.categoria).includes('financiamento carro'))
+    .reduce((s, x) => s + x.valor, 0);
+  const custoTotalCarro = totPecas + combFiltTotal + finanCarroFilt;
+
+  document.getElementById('car-hodometro').textContent = maxHodometro.toLocaleString('pt-BR') + " km";
+  document.getElementById('car-modelo-sub').textContent = `${modeloInfo.modelo} ${modeloInfo.anoCarro} • Baseado em Combustível Semanal`;
+  document.getElementById('car-tot-pecas').textContent = fmtBRL(totPecas);
+  document.getElementById('car-qtd-pecas').textContent = `${carroFilt.length} ${carroFilt.length === 1 ? 'item registrado' : 'itens registrados'} no período`;
+  document.getElementById('car-custo-total').textContent = fmtBRL(custoTotalCarro);
+  document.getElementById('car-custo-sub').textContent = `Peças ${fmtBRL(totPecas)} • Comb. ${fmtBRL(combFiltTotal)} • Financ. ${fmtBRL(finanCarroFilt)}`;
+
+  // Radar por KM (sempre a troca mais recente de cada peça)
+  const mapKmLatest = {};
+  DB.carro.filter(c => c.tipoManut === 'km').forEach(c => {
+    const key = normTxt(c.peca);
+    const cur = mapKmLatest[key];
+    if (!cur || c.dataTrocaTs > cur.dataTrocaTs || (c.dataTrocaTs === cur.dataTrocaTs && c.kmProx > cur.kmProx)) {
+      mapKmLatest[key] = c;
+    }
+  });
+  const radarKmList = Object.values(mapKmLatest).map(item => {
+    const vida = item.vidaUtil > 0 ? item.vidaUtil : Math.max(item.kmProx - item.kmTroca, 1);
+    const rodado = Math.max(0, maxHodometro - item.kmTroca);
+    const falta = item.kmProx - maxHodometro;
+    const pct = Math.min(Math.max(Math.round((rodado / vida) * 100), 0), 100);
+    let statusCls = 'ok', statusTxt = '🟢 Tranquilo', barColor = 'var(--green)';
+    if (falta <= 0 || pct >= 90) { statusCls = 'danger'; statusTxt = falta <= 0 ? '🔴 Vencido!' : '🔴 Trocar logo'; barColor = 'var(--red)'; }
+    else if (pct >= 70) { statusCls = 'warn'; statusTxt = '🟡 Atenção'; barColor = 'var(--amber)'; }
+    return { ...item, vida, rodado, falta, pct, statusCls, statusTxt, barColor };
+  }).sort((a, b) => (a.falta - b.falta));
+
+  const elRadarKm = document.getElementById('car-radar-km');
+  if (elRadarKm) {
+    elRadarKm.innerHTML = radarKmList.length ? radarKmList.map(it => `
+      <div class="car-radar-card">
+        <div class="car-radar-top">
+          <span class="car-radar-name">${it.peca}</span>
+          <span class="car-pill ${it.statusCls}">${it.statusTxt} • ${it.falta > 0 ? 'Faltam ' + it.falta.toLocaleString('pt-BR') + ' km' : 'Passou ' + Math.abs(it.falta).toLocaleString('pt-BR') + ' km'}</span>
+        </div>
+        <div class="hbar-track" style="height:10px;"><div class="hbar-fill" style="width:${Math.max(it.pct, 3)}%; background:${it.barColor};"></div></div>
+        <div class="car-radar-meta">
+          <span>Troca: ${it.dataTroca || '—'} (${it.kmTroca.toLocaleString('pt-BR')} km)</span>
+          <span><strong>Próxima: ${it.kmProx.toLocaleString('pt-BR')} km</strong> (${it.pct}% de ${it.vida.toLocaleString('pt-BR')} km)</span>
+        </div>
+        ${it.obs ? `<div class="car-radar-obs">📝 ${it.obs}</div>` : ''}
+      </div>
+    `).join('') : `<div style="color:var(--muted); font-size:13px;">Nenhuma peça com controle por KM cadastrada.</div>`;
+  }
+
+  // Radar por Tempo (Troca com 1 Ano / X Meses - sempre a mais recente de cada peça)
+  const calcNextDateTs = (item) => {
+    if (!item.dataTrocaTs) return 0;
+    const d = new Date(item.dataTrocaTs);
+    const tf = normTxt(item.trocaFeita);
+    const mMes = tf.match(/(\d+)\s*mes/);
+    const mAno = tf.match(/(\d+)\s*ano/);
+    if (mMes) d.setMonth(d.getMonth() + parseInt(mMes[1], 10));
+    else d.setFullYear(d.getFullYear() + (mAno ? parseInt(mAno[1], 10) : 1));
+    return d.getTime();
+  };
+  const fmtDateBR = (ts) => ts ? new Date(ts).toLocaleDateString('pt-BR') : '—';
+  const hoje = new Date();
+  const hojeTs = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()).getTime();
+
+  const mapTempoLatest = {};
+  DB.carro.filter(c => c.tipoManut === 'tempo').forEach(c => {
+    const key = normTxt(c.peca);
+    const cur = mapTempoLatest[key];
+    if (!cur || c.dataTrocaTs > cur.dataTrocaTs) mapTempoLatest[key] = c;
+  });
+  const radarTempoList = Object.values(mapTempoLatest).map(item => {
+    const nextTs = calcNextDateTs(item);
+    const totalDias = Math.max(Math.round((nextTs - item.dataTrocaTs) / 86400000), 1);
+    const diasRestantes = Math.ceil((nextTs - hojeTs) / 86400000);
+    const decorrido = Math.max(0, totalDias - diasRestantes);
+    const pct = Math.min(Math.max(Math.round((decorrido / totalDias) * 100), 0), 100);
+    let statusCls = 'ok', statusTxt = '🟢 Em dia', barColor = 'var(--green)';
+    if (diasRestantes <= 0) { statusCls = 'danger'; statusTxt = '🔴 Vencido!'; barColor = 'var(--red)'; }
+    else if (diasRestantes <= 45) { statusCls = 'warn'; statusTxt = '🟡 Em breve'; barColor = 'var(--amber)'; }
+    return { ...item, nextTs, nextStr: fmtDateBR(nextTs), diasRestantes, pct, statusCls, statusTxt, barColor };
+  }).sort((a, b) => a.diasRestantes - b.diasRestantes);
+
+  const elRadarTempo = document.getElementById('car-radar-tempo');
+  if (elRadarTempo) {
+    elRadarTempo.innerHTML = radarTempoList.length ? radarTempoList.map(it => `
+      <div class="car-radar-card">
+        <div class="car-radar-top">
+          <span class="car-radar-name">${it.peca}</span>
+          <span class="car-pill ${it.statusCls}">${it.statusTxt} • ${it.diasRestantes > 0 ? 'Faltam ' + it.diasRestantes + ' dias' : 'Venceu há ' + Math.abs(it.diasRestantes) + ' dias'}</span>
+        </div>
+        <div class="hbar-track" style="height:10px;"><div class="hbar-fill" style="width:${Math.max(it.pct, 3)}%; background:${it.barColor};"></div></div>
+        <div class="car-radar-meta">
+          <span>Troca: ${it.dataTroca || '—'} (${it.trocaFeita})</span>
+          <span><strong>Próxima: ${it.nextStr}</strong> (${it.pct}% do prazo)</span>
+        </div>
+        ${it.obs ? `<div class="car-radar-obs">📝 ${it.obs}</div>` : ''}
+      </div>
+    `).join('') : `<div style="color:var(--muted); font-size:13px;">Nenhuma peça com controle por tempo cadastrada.</div>`;
+  }
+
+  // Cartão "Próxima Troca Mais Perto" (compara maior urgência entre KM e Tempo)
+  const alertas = [
+    ...radarKmList.map(x => ({
+      urgencia: x.falta <= 0 ? 1000 : x.pct,
+      valTxt: x.falta > 0 ? `${x.falta.toLocaleString('pt-BR')} km` : `Vencido`,
+      subTxt: `${x.statusTxt.split(' ')[0]} ${x.peca} • Próx: ${x.kmProx.toLocaleString('pt-BR')} km`,
+      color: x.barColor
+    })),
+    ...radarTempoList.map(x => ({
+      urgencia: x.diasRestantes <= 0 ? 1000 : x.pct,
+      valTxt: x.diasRestantes > 0 ? `${x.diasRestantes} dias` : `Vencido`,
+      subTxt: `${x.statusTxt.split(' ')[0]} ${x.peca} • Próx: ${x.nextStr}`,
+      color: x.barColor
+    }))
+  ].sort((a, b) => b.urgencia - a.urgencia);
+
+  const topAlerta = alertas[0];
+  const elProxVal = document.getElementById('car-prox-alerta');
+  const elProxSub = document.getElementById('car-prox-alerta-sub');
+  if (topAlerta && elProxVal && elProxSub) {
+    elProxVal.textContent = topAlerta.valTxt;
+    elProxVal.style.color = topAlerta.color;
+    elProxSub.textContent = topAlerta.subTxt;
+  } else if (elProxVal && elProxSub) {
+    elProxVal.textContent = "Em dia";
+    elProxVal.style.color = "var(--green)";
+    elProxSub.textContent = "Sem trocas programadas";
+  }
+
+  // Gráfico de Gasto com Peças por Mês
+  const carValMes = mesesIdx.map(m => DB.carro.filter(c => matchFilter(c, anoSel, String(m))).reduce((s, x) => s + x.preco, 0));
+  makeCols('chart-car-mes', lblMeses, carValMes, 'var(--amber)', "R$ ", 0);
+
+  // Ranking de Gastos por Peça
+  const mapCarPeca = {};
+  carroFilt.forEach(c => {
+    const key = normTxt(c.peca);
+    if (!mapCarPeca[key]) mapCarPeca[key] = { nome: c.peca, val: 0, qtd: 0 };
+    mapCarPeca[key].val += c.preco;
+    mapCarPeca[key].qtd++;
+  });
+  const listaCarPeca = Object.values(mapCarPeca).sort((a, b) => b.val - a.val);
+  const maxCarPeca = Math.max(...listaCarPeca.map(x => x.val), 1);
+  const elCarPecas = document.getElementById('chart-car-pecas');
+  if (elCarPecas) {
+    elCarPecas.innerHTML = listaCarPeca.length ? listaCarPeca.map((p, idx) => `
+      <div class="hbar-item">
+        <div class="hbar-head">
+          <span>${idx+1}. <strong>${p.nome}</strong> <small style="color:var(--muted)">(${p.qtd}x)</small></span>
+          <strong>${fmtBRL(p.val)}</strong>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(p.val/maxCarPeca*100)}%;background:${idx===0?'var(--amber)':'var(--blue)'}"></div></div>
+      </div>
+    `).join('') : `<div style="color:var(--muted); font-size:13px;">Nenhuma peça registrada neste período.</div>`;
+  }
+
+  // Livrinho de Revisões (Tabela Completa Filtrável)
+  const tipoCarSel = document.getElementById('sel-car-tipo')?.value || 'Todos';
+  const buscaCar = normTxt(document.getElementById('inp-car-busca')?.value || '');
+  const histCar = carroFilt
+    .filter(c => {
+      if (tipoCarSel !== 'Todos' && c.tipoManut !== tipoCarSel) return false;
+      if (buscaCar && !normTxt(c.peca).includes(buscaCar) && !normTxt(c.obs).includes(buscaCar) && !normTxt(c.trocaFeita).includes(buscaCar)) return false;
+      return true;
+    })
+    .sort((a, b) => b.dataTrocaTs - a.dataTrocaTs);
+
+  const elTblCar = document.getElementById('tbl-car-hist');
+  if (elTblCar) {
+    elTblCar.innerHTML = `
+      <thead>
+        <tr>
+          <th>Peça</th>
+          <th>Data Troca</th>
+          <th>KM Troca</th>
+          <th>Próxima Troca</th>
+          <th>Preço</th>
+          <th>Regra / Tipo</th>
+          <th>Observação</th>
+        </tr>
+      </thead>
+      <tbody>${histCar.length ? histCar.map(c => {
+        const proxTxt = c.tipoManut === 'km'
+          ? `<strong>${c.kmProx.toLocaleString('pt-BR')} km</strong>`
+          : (c.tipoManut === 'tempo' ? `<strong>${fmtDateBR(calcNextDateTs(c))}</strong>` : '<span style="color:var(--muted)">—</span>');
+        const badge = c.tipoManut === 'km'
+          ? `<span class="car-pill info">🛣️ A cada ${c.vidaUtil.toLocaleString('pt-BR')} km</span>`
+          : (c.tipoManut === 'tempo'
+            ? `<span class="car-pill ok">📅 ${c.trocaFeita}</span>`
+            : `<span class="car-pill muted">🔧 ${c.trocaFeita || 'Pontual'}</span>`);
+        return `<tr>
+          <td><strong>${c.peca}</strong></td>
+          <td>${c.dataTroca || c.dataCompra || '—'}</td>
+          <td>${c.kmTroca > 0 ? c.kmTroca.toLocaleString('pt-BR') + ' km' : '—'}</td>
+          <td>${proxTxt}</td>
+          <td style="white-space:nowrap;">${fmtBRL(c.preco)}</td>
+          <td>${badge}</td>
+          <td style="color:var(--muted);">${c.obs || '—'}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:14px;">Nenhum registro encontrado para este filtro.</td></tr>`}</tbody>
+    `;
+  }
+}
+
+// =========================================================================
+// NOVOS LANÇAMENTOS (APPS SCRIPT DIRETO OU POST VIA GITHUB PAGES / PWA)
+// =========================================================================
+function isInsideAppsScript() {
+  return typeof google !== 'undefined' && google.script && google.script.run;
+}
+
+function getAppsScriptUrl() {
+  try { return (localStorage.getItem('gunz_apps_script_url') || '').trim(); } catch (_) { return ''; }
+}
+
+function updateEndpointStatusUI() {
+  const badge = document.getElementById('lancar-conn-badge');
+  const box = document.getElementById('endpoint-config-box');
+  const inp = document.getElementById('inp-apps-url');
+  if (!badge || !box) return;
+
+  if (isInsideAppsScript()) {
+    badge.className = 'car-pill ok';
+    badge.textContent = '🟢 Conectado direto à Planilha';
+    box.style.display = 'none';
+    return;
+  }
+  const saved = getAppsScriptUrl();
+  if (inp && saved) inp.value = saved;
+  if (saved) {
+    badge.className = 'car-pill ok';
+    badge.textContent = '🟢 Envio conectado (Alterar URL)';
+    box.style.display = 'none';
+  } else {
+    badge.className = 'car-pill warn';
+    badge.textContent = '⚙️ Configurar URL de Envio';
+    box.style.display = 'flex';
+  }
+}
+
+function toggleEndpointConfig() {
+  if (isInsideAppsScript()) return;
+  const box = document.getElementById('endpoint-config-box');
+  if (!box) return;
+  box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+}
+
+function saveAppsScriptUrl() {
+  const val = (document.getElementById('inp-apps-url')?.value || '').trim();
+  if (!val || !val.startsWith('https://script.google.com/')) {
+    showLancarFeedback('Cole uma URL válida do Google Apps Script (começa com https://script.google.com/...).', false);
+    return;
+  }
+  try { localStorage.setItem('gunz_apps_script_url', val); } catch (_) {}
+  updateEndpointStatusUI();
+  showLancarFeedback('✅ Link de envio salvo! Agora você já pode lançar direto na planilha.', true);
+}
+
+function initLancarDefaults() {
+  const now = new Date();
+  const iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  ['lg-data', 'lcs-ini', 'lcs-fim', 'lcv-data', 'lc-dtcomp', 'lc-dttroca', 'lr-data'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = iso;
+  });
+  const elMes = document.getElementById('lg-ref-mes');
+  const elAno = document.getElementById('lg-ref-ano');
+  if (elMes) elMes.value = String(now.getMonth() + 1);
+  if (elAno) elAno.value = String(now.getFullYear());
+  updateEndpointStatusUI();
+}
+
+function switchLancarTab(formId, btn) {
+  document.querySelectorAll('.lancar-form').forEach(f => f.classList.remove('active'));
+  document.querySelectorAll('.lancar-tab-btn').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById(formId);
+  if (target) target.classList.add('active');
+  if (btn) btn.classList.add('active');
+  const fb = document.getElementById('lancar-feedback');
+  if (fb) { fb.style.display = 'none'; fb.className = 'lancar-feedback'; }
+}
+
+function calcCombSem() {
+  const lit = parseFloat(document.getElementById('lcs-lit')?.value) || 0;
+  const pr = parseFloat(document.getElementById('lcs-preco')?.value) || 0;
+  if (lit > 0 && pr > 0) document.getElementById('lcs-val').value = (lit * pr).toFixed(2);
+}
+
+function calcCombVia() {
+  const lit = parseFloat(document.getElementById('lcv-lit')?.value) || 0;
+  const pr = parseFloat(document.getElementById('lcv-preco')?.value) || 0;
+  if (lit > 0 && pr > 0) document.getElementById('lcv-val').value = (lit * pr).toFixed(2);
+}
+
+function calcProxTrocaCar() {
+  const km = parseInt(document.getElementById('lc-kmtroca')?.value, 10) || 0;
+  const vida = parseInt(document.getElementById('lc-vida')?.value, 10) || 0;
+  document.getElementById('lc-kmprox').value = (km > 0 && vida > 0) ? (km + vida) : 0;
+}
+
+function showLancarFeedback(msg, ok) {
+  const fb = document.getElementById('lancar-feedback');
+  if (!fb) return;
+  fb.textContent = msg;
+  fb.className = 'lancar-feedback ' + (ok ? 'ok' : 'err');
+  fb.style.display = 'block';
+}
+
+async function submitLancamento(e, tipo) {
+  e.preventDefault();
+  const form = e.target;
+  const btn = form.querySelector('button[type="submit"]');
+  let dados = {};
+
+  if (tipo === 'gasto') {
+    dados = {
+      entradaGasto: document.getElementById('lg-tipo').value,
+      categoria: document.getElementById('lg-cat').value.trim(),
+      descricao: document.getElementById('lg-desc').value.trim(),
+      valor: parseFloat(document.getElementById('lg-valor').value) || 0,
+      dataCompra: document.getElementById('lg-data').value,
+      refMes: document.getElementById('lg-ref-mes').value,
+      refAno: document.getElementById('lg-ref-ano').value,
+      tipoPagamento: document.getElementById('lg-pag').value,
+      parcelas: parseInt(document.getElementById('lg-parcelas').value, 10) || 1,
+      necessario: document.getElementById('lg-nec').value,
+      gastoFixo: document.getElementById('lg-fixo').value,
+      pago: document.getElementById('lg-pago').value,
+      observacao: document.getElementById('lg-obs').value.trim()
+    };
+  } else if (tipo === 'combSemanal') {
+    dados = {
+      dataInicio: document.getElementById('lcs-ini').value,
+      dataFim: document.getElementById('lcs-fim').value,
+      kmTotal: parseInt(document.getElementById('lcs-kmtot').value, 10) || 0,
+      kmRodado: parseFloat(document.getElementById('lcs-kmrod').value) || 0,
+      litros: parseFloat(document.getElementById('lcs-lit').value) || 0,
+      preco: parseFloat(document.getElementById('lcs-preco').value) || 0,
+      valorTotal: parseFloat(document.getElementById('lcs-val').value) || 0
+    };
+  } else if (tipo === 'combViagem') {
+    dados = {
+      data: document.getElementById('lcv-data').value,
+      cidade: document.getElementById('lcv-cid').value.trim(),
+      idaVolta: document.getElementById('lcv-iv').value,
+      kmTotal: parseInt(document.getElementById('lcv-kmtot').value, 10) || 0,
+      kmRodado: parseFloat(document.getElementById('lcv-kmrod').value) || 0,
+      litros: parseFloat(document.getElementById('lcv-lit').value) || 0,
+      preco: parseFloat(document.getElementById('lcv-preco').value) || 0,
+      valorTotal: parseFloat(document.getElementById('lcv-val').value) || 0
+    };
+  } else if (tipo === 'carro') {
+    dados = {
+      peca: document.getElementById('lc-peca').value.trim(),
+      preco: parseFloat(document.getElementById('lc-preco').value) || 0,
+      dataCompra: document.getElementById('lc-dtcomp').value,
+      dataTroca: document.getElementById('lc-dttroca').value,
+      kmTroca: parseInt(document.getElementById('lc-kmtroca').value, 10) || 0,
+      vidaUtil: parseInt(document.getElementById('lc-vida').value, 10) || 0,
+      kmProx: parseInt(document.getElementById('lc-kmprox').value, 10) || 0,
+      trocaFeita: document.getElementById('lc-regra').value,
+      observacao: document.getElementById('lc-obs').value.trim()
+    };
+  } else if (tipo === 'reserva') {
+    const dtStr = document.getElementById('lr-data').value;
+    const parts = dtStr ? dtStr.split('-') : [];
+    dados = {
+      tipoInvestimento: document.getElementById('lr-tipo').value,
+      valor: parseFloat(document.getElementById('lr-valor').value) || 0,
+      data: dtStr,
+      ano: parts[0] ? parseInt(parts[0], 10) : new Date().getFullYear(),
+      mes: parts[1] ? parseInt(parts[1], 10) : (new Date().getMonth() + 1),
+      descricao: document.getElementById('lr-desc').value.trim()
+    };
+  }
+
+  const payload = { authHash: AUTH_HASH, tipo, dados };
+  const oldBtnTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Salvando na planilha...';
+
+  const onDone = (res) => {
+    btn.disabled = false;
+    btn.textContent = oldBtnTxt;
+    if (res && res.ok) {
+      showLancarFeedback('✅ ' + (res.msg || 'Salvo com sucesso!'), true);
+      form.reset();
+      initLancarDefaults();
+    } else {
+      showLancarFeedback('❌ ' + ((res && res.error) || 'Não foi possível salvar.'), false);
+    }
+  };
+
+  try {
+    if (isInsideAppsScript()) {
+      google.script.run
+        .withSuccessHandler(onDone)
+        .withFailureHandler((err) => onDone({ ok: false, error: String(err) }))
+        .salvarLancamento(payload);
+    } else {
+      const endpoint = getAppsScriptUrl();
+      if (!endpoint) {
+        btn.disabled = false;
+        btn.textContent = oldBtnTxt;
+        document.getElementById('endpoint-config-box').style.display = 'flex';
+        showLancarFeedback('⚠️ Cole primeiro a URL do seu Apps Script (/exec) na caixa acima para ativar o envio!', false);
+        return;
+      }
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      onDone(json);
+    }
+  } catch (err) {
+    onDone({ ok: false, error: 'Erro de conexão com o Apps Script. Verifique se implantou a nova versão como "Qualquer pessoa".' });
+  }
+}
+
+// PWA: Service Worker + Botão de Instalação no Celular/PC
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('btn-install-pwa');
+  if (btn) btn.style.display = 'inline-flex';
+});
+
+async function installPWA() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  const btn = document.getElementById('btn-install-pwa');
+  if (btn) btn.style.display = 'none';
+}
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !location.hostname.includes('googleusercontent.com')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+initLancarDefaults();
+checkSavedSession();
+</script>
+</body>
+</html>

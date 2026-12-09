@@ -1,0 +1,32 @@
+{
+  "name": "BI Financeiro Pessoal — Gunz",
+  "short_name": "BI Gunz",
+  "description": "Painel de Controle Financeiro Pessoal ao vivo conectado ao Google Sheets",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08121E",
+  "theme_color": "#0B192C",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "Designer/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "Designer/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "Designer/icon-gz.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
