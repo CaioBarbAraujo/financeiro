@@ -981,7 +981,7 @@
             </select>
           </div>
           <div class="form-field"><label>Valor (R$)</label><input type="number" step="0.01" min="0.01" id="lr-valor" class="form-input" placeholder="0.00" required /></div>
-          <div class="form-field"><label>Data</label><input type="date" id="lr-data" class="form-input" required /></div>
+          <div class="form-field"><label>Data da Retirada / Depósito</label><input type="date" id="lr-data" class="form-input" required /></div>
           <div class="form-field"><label>Descrição (Opcional)</label><input type="text" id="lr-desc" class="form-input" placeholder="Ex: Aporte mensal CDB..." /></div>
         </div>
         <button type="submit" class="btn-save-entry">🛡️ Salvar em Reserva e Investimentos</button>
@@ -2146,11 +2146,14 @@ function renderLastEntryBox() {
     const u = DB.reserva[DB.reserva.length - 1];
     if (!u) { bodyEl.textContent = 'Nenhuma movimentação encontrada.'; return; }
     const cor = u.tipo === 'Retirado' ? 'var(--red)' : 'var(--green)';
+    const ultComData = !u.dataRetirada ? [...DB.reserva].reverse().find(x => x.dataRetirada) : null;
     bodyEl.innerHTML = `
-      <span class="last-entry-chip">📅 ${u.mes ? MESES_CURTOS[u.mes] + '/' + u.ano : '—'}</span>
+      <span class="last-entry-chip">📆 Data: <strong>${u.dataRetirada || 'Sem data'}</strong></span>
+      <span class="last-entry-chip">📅 Ref: ${u.mes ? MESES_CURTOS[u.mes] + '/' + u.ano : '—'}</span>
       <span class="last-entry-chip">🛡️ <strong>${u.tipo}</strong></span>
       <strong style="color:${cor};">${fmtBRL(u.valor)}</strong>
       ${u.descricao ? `<span class="last-entry-chip">📝 ${u.descricao}</span>` : ''}
+      ${ultComData ? `<span class="last-entry-chip" style="border-color:rgba(6,182,212,0.45); color:var(--cyan);">🏦 Última com data: <strong>${ultComData.dataRetirada}</strong> (${fmtBRL(ultComData.valor)} • ${ultComData.tipo})</span>` : ''}
     `;
   }
 }
@@ -2348,7 +2351,7 @@ async function submitLancamento(e, tipo) {
           ano: dados.ano,
           valor: dados.valor,
           tipo: dados.tipoInvestimento,
-          dataRetirada: dados.tipoInvestimento === 'Retirado' ? fmtIsoToBR(dados.data) : '',
+          dataRetirada: fmtIsoToBR(dados.data),
           descricao: dados.descricao
         });
       }
