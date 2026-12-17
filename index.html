@@ -402,13 +402,19 @@
     </div>
   </div>
 
-  <!-- ALERTA AUTOMÁTICO DE CONTAS/PARCELAS PENDENTES (PAGO = NÃO E DATA <= HOJE) -->
+  <!-- ALERTA AUTOMÁTICO DE CONTAS/PARCELAS/FACULDADE PENDENTES (PAGO = NÃO) -->
   <div class="pending-alert-bar" id="pending-alert-bar">
     <div class="pending-alert-head">
-      <span id="pending-alert-msg">🔔 Você tem lançamentos pendentes vencidos ou para hoje</span>
-      <button type="button" class="car-pill warn" style="cursor:pointer;" onclick="togglePendingList()">Ver / Marcar como Pago ▾</button>
+      <span id="pending-alert-msg">🔔 Você tem lançamentos pendentes ("Pago = Não")</span>
+      <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <select id="sel-pend-filtro" onchange="renderPendingAlerts()" style="width:auto; padding:4px 8px; font-size:11.5px;">
+          <option value="todos">📋 Todos Pendentes (Incl. Futuros)</option>
+          <option value="vencidos">🔴 Só Vencidos / Mês Atual</option>
+        </select>
+        <button type="button" class="car-pill warn" style="cursor:pointer;" onclick="togglePendingList()">Ver / Marcar como Pago ▾</button>
+      </span>
     </div>
-    <div class="table-scroll" id="pending-alert-list" style="display:none; max-height:220px;">
+    <div class="table-scroll" id="pending-alert-list" style="display:none; max-height:260px;">
       <table id="tbl-pending-alert"></table>
     </div>
   </div>
@@ -1462,38 +1468,45 @@ async function loadAllSheets(isManual = false) {
       };
     });
 
-    DB.casa = casa.filter(r => r['Mes'] || r['Total Gasto']).map(r => {
-      const ma = parseMesAno(r['MesID']);
-      const mesNum = MAPA_MES_TXT[(r['Mes'] || "").toLowerCase().trim()] || ma.mes;
-      const anoNum = parseInt(r['Ano'], 10) || ma.ano;
-      return {
-        mesNome: r['Mes'] || "",
-        mes: mesNum,
-        ano: anoNum,
-        aluguel: parseBRL(r['Aluguel']),
-        condominio: parseBRL(r['Condominio']),
-        luz: parseBRL(r['Luz']),
-        agua: parseBRL(r['Agua']),
-        internet: parseBRL(r['Internet']),
-        total: parseBRL(r['Total Gasto']),
-        obs: r['Observação'] || ""
-      };
-    });
+    DB.casa = casa.map((r, idx) => ({ r, sheetRow: idx + 2 }))
+      .filter(({ r }) => r['Mes'] || r['Total Gasto'])
+      .map(({ r, sheetRow }) => {
+        const ma = parseMesAno(r['MesID']);
+        const mesNum = MAPA_MES_TXT[(r['Mes'] || "").toLowerCase().trim()] || ma.mes;
+        const anoNum = parseInt(r['Ano'], 10) || ma.ano;
+        return {
+          sheetRow,
+          mesNome: r['Mes'] || "",
+          mes: mesNum,
+          ano: anoNum,
+          aluguel: parseBRL(r['Aluguel']),
+          condominio: parseBRL(r['Condominio']),
+          luz: parseBRL(r['Luz']),
+          agua: parseBRL(r['Agua']),
+          internet: parseBRL(r['Internet']),
+          pago: (r['Pago'] || r['Pago '] || "").trim(),
+          total: parseBRL(r['Total Gasto']),
+          obs: r['Observação'] || ""
+        };
+      });
 
-    DB.mensFacul = mensFacul.filter(r => r['Ano'] || r['Valor']).map(r => {
-      const mesNum = MAPA_MES_TXT[(r['Mes'] || "").toLowerCase().trim()] || parseMesAno(r['MesID']).mes;
-      const colUniKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'universidade');
-      const colMesIdKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'mesid');
-      return {
-        ano: parseInt(r['Ano'], 10) || 0,
-        mes: mesNum,
-        mesId: (colMesIdKey ? r[colMesIdKey] : (r['MesID'] || "")).trim(),
-        uni: (colUniKey ? r[colUniKey] : (r['Universidade'] || "")).trim(),
-        valor: parseBRL(r['Valor']),
-        pago: r['Pago'] || "",
-        obs: r['Observacao'] || ""
-      };
-    });
+    DB.mensFacul = mensFacul.map((r, idx) => ({ r, sheetRow: idx + 2 }))
+      .filter(({ r }) => r['Ano'] || r['Valor'])
+      .map(({ r, sheetRow }) => {
+        const mesNum = MAPA_MES_TXT[(r['Mes'] || "").toLowerCase().trim()] || parseMesAno(r['MesID']).mes;
+        const colUniKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'universidade');
+        const colMesIdKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'mesid');
+        return {
+          sheetRow,
+          ano: parseInt(r['Ano'], 10) || 0,
+          mes: mesNum,
+          mesId: (colMesIdKey ? r[colMesIdKey] : (r['MesID'] || "")).trim(),
+          uni: (colUniKey ? r[colUniKey] : (r['Universidade'] || "")).trim(),
+          valor: parseBRL(r['Valor']),
+          pago: (r['Pago'] || "").trim(),
+          obs: r['Observacao'] || ""
+        };
+      });
 
     DB.notaFacul = notaFacul.filter(r => r['Materia']).map(r => {
       const colMesIdKey = Object.keys(r).find(k => k.trim().toLowerCase() === 'mesid');
@@ -2290,8 +2303,11 @@ function renderEntradasTab(gastosFilt, anoSel, lblMeses, entPorMes) {
     };
 
     const entradasAno = DB.gastos.filter(g => g.tipo === 'Entrada' && g.ano === anoBase);
-    const baseIrpfLista = modoIrpf === 'tributavel' ? entradasAno.filter(isRendaTributavel) : entradasAno;
-    const acumuladoIrpf = baseIrpfLista.reduce((s, x) => s + x.valor, 0);
+    const tributaveisAno = entradasAno.filter(isRendaTributavel);
+    const totalTributavelAno = tributaveisAno.reduce((s, x) => s + x.valor, 0);
+    const totalTodasAno = entradasAno.reduce((s, x) => s + x.valor, 0);
+    const totalIsentoFamiliaAno = Math.max(0, totalTodasAno - totalTributavelAno);
+    const acumuladoIrpf = modoIrpf === 'tributavel' ? totalTributavelAno : totalTodasAno;
 
     // Limites oficiais Receita Federal:
     // A partir de 2026 (Lei nº 15.270/2025): Isenção total até R$ 60.000/ano (R$ 5.000/mês), redução gradual até R$ 88.200/ano
@@ -2332,13 +2348,16 @@ function renderEntradasTab(gastosFilt, anoSel, lblMeses, entPorMes) {
       </div>
       <div class="hbar-track" style="height:12px;"><div class="hbar-fill" style="width:${Math.max(pctTeto, 2)}%; background:${barColor};"></div></div>
       <div class="car-radar-meta">
+        <span>💼 Salário / Tributáveis (conta no IR): <strong>${fmtBRL(totalTributavelAno)}</strong> • 👨‍👩‍👧‍👦 Família / Reembolsos / Isentos (NÃO conta no IR): <strong style="color:var(--cyan);">${fmtBRL(totalIsentoFamiliaAno)}</strong></span>
+      </div>
+      <div class="car-radar-meta">
         <span>Limite máximo sem pagar IR: <strong>${fmtBRL(tetoIsencao)}/ano</strong> (${pctTeto}% atingido)</span>
         <span>${margem >= 0
           ? `<strong style="color:var(--green);">Ainda pode receber ${fmtBRL(margem)} em ${anoBase} sem pagar IR</strong>`
           : `<strong style="color:var(--amber);">Ultrapassou o teto de isenção em ${fmtBRL(Math.abs(margem))}</strong>`}</span>
       </div>
       <div class="car-radar-obs">
-        ℹ️ <strong>${regraTxt}</strong> Esta é uma estimativa baseada nos valores anotados na planilha (o IR oficial considera o <em>salário bruto</em> do Informe de Rendimentos e outros critérios de entrega da declaração, como bens ou Bolsa de Valores).
+        ℹ️ <strong>${regraTxt}</strong> Pix de pai, avó, namorada ou reembolso de compras divididas <strong>não entram como renda tributável</strong> (são reembolso/doação). Estimativa baseada no líquido anotado — confira o <em>salário bruto</em> no Informe de Rendimentos.
       </div>
     `;
   }
@@ -2356,66 +2375,141 @@ function renderPendingAlerts() {
   if (!bar || !msg || !tbl) return;
 
   const hoje = new Date();
-  const hojeFimTs = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 23, 59, 59).getTime();
+  const fimMesAtualTs = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59).getTime();
   const normP = (s) => (s || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const filtroPend = document.getElementById('sel-pend-filtro')?.value || 'todos';
 
-  const pendentes = DB.gastos
-    .map((g, idx) => ({ ...g, _dbIdx: idx }))
-    .filter(g => {
-      if (g.tipo !== 'Gasto') return false;
-      if (normP(g.pago) !== 'nao') return false;
-      const dtTs = parseDateBR(g.dataCompra) || (g.ano && g.mes ? new Date(g.ano, g.mes - 1, 1).getTime() : 0);
-      return dtTs > 0 && dtTs <= hojeFimTs;
-    })
-    .sort((a, b) => (parseDateBR(a.dataCompra) || 0) - (parseDateBR(b.dataCompra) || 0));
+  const todosPendentes = [];
 
-  if (!pendentes.length) {
+  // 1. Gastos Anotados (Pago = Não)
+  DB.gastos.forEach((g, idx) => {
+    if (g.tipo !== 'Gasto' || normP(g.pago) !== 'nao') return;
+    const dtTs = parseDateBR(g.dataCompra) || (g.ano && g.mes ? new Date(g.ano, g.mes - 1, 1).getTime() : 0);
+    todosPendentes.push({
+      aba: 'Gastos Anotados',
+      badge: '<span class="car-pill info">💳 Gastos</span>',
+      dbIdx: idx,
+      sheetRow: g.sheetRow || 0,
+      dtTs,
+      dataTxt: g.dataCompra || (g.mes ? `${MESES_CURTOS[g.mes]}/${g.ano}` : '—'),
+      titulo: g.descricao || g.categoria || '—',
+      sub: g.categoria || '',
+      obs: g.observacao || '',
+      valor: g.valor,
+      isVencido: dtTs > 0 && dtTs <= fimMesAtualTs
+    });
+  });
+
+  // 2. Mensalidade Faculdade (Pago = Não)
+  DB.mensFacul.forEach((f, idx) => {
+    if (normP(f.pago) !== 'nao') return;
+    const dtTs = (f.ano && f.mes) ? new Date(f.ano, f.mes - 1, 1).getTime() : 0;
+    todosPendentes.push({
+      aba: 'Mensalidade Faculdade',
+      badge: '<span class="car-pill ok">🎓 Faculdade</span>',
+      dbIdx: idx,
+      sheetRow: f.sheetRow || 0,
+      dtTs,
+      dataTxt: f.mes ? `${MESES_CURTOS[f.mes]}/${f.ano}` : String(f.ano || '—'),
+      titulo: `Mensalidade ${f.uni || 'Faculdade'}`,
+      sub: f.uni || 'Faculdade',
+      obs: f.obs || '',
+      valor: f.valor,
+      uni: f.uni,
+      ano: f.ano,
+      isVencido: dtTs > 0 && dtTs <= fimMesAtualTs
+    });
+  });
+
+  // 3. Contas Casa (Pago = Não)
+  DB.casa.forEach((c, idx) => {
+    if (normP(c.pago) !== 'nao') return;
+    const dtTs = (c.ano && c.mes) ? new Date(c.ano, c.mes - 1, 1).getTime() : 0;
+    todosPendentes.push({
+      aba: 'Contas Casa',
+      badge: '<span class="car-pill warn">🏡 Casa</span>',
+      dbIdx: idx,
+      sheetRow: c.sheetRow || 0,
+      dtTs,
+      dataTxt: c.mes ? `${MESES_CURTOS[c.mes]}/${c.ano}` : `${c.mesNome}/${c.ano}`,
+      titulo: `Contas de Casa (${c.mesNome || MESES_CURTOS[c.mes]}/${c.ano})`,
+      sub: 'Moradia',
+      obs: c.obs || '',
+      valor: c.total,
+      ano: c.ano,
+      mesNome: c.mesNome,
+      isVencido: dtTs > 0 && dtTs <= fimMesAtualTs
+    });
+  });
+
+  if (!todosPendentes.length) {
     bar.style.display = 'none';
     return;
   }
 
-  const totalPend = pendentes.reduce((s, x) => s + x.valor, 0);
+  todosPendentes.sort((a, b) => (a.dtTs || 0) - (b.dtTs || 0));
+  const visiveis = filtroPend === 'vencidos' ? todosPendentes.filter(x => x.isVencido) : todosPendentes;
+  const qtdVenc = todosPendentes.filter(x => x.isVencido).length;
+  const qtdFut = todosPendentes.length - qtdVenc;
+  const totalPend = visiveis.reduce((s, x) => s + x.valor, 0);
+
   bar.style.display = 'flex';
-  msg.textContent = `🔔 Alerta de Pagamento: ${pendentes.length} ${pendentes.length === 1 ? 'lançamento pendente' : 'lançamentos pendentes'} ("Pago = Não") vencido(s) ou para hoje — Total: ${fmtBRL(totalPend)}`;
+  msg.textContent = `🔔 Pendências ("Pago = Não"): ${todosPendentes.length} no total (${qtdVenc} atual/vencido • ${qtdFut} futuro) — Total exibido: ${fmtBRL(totalPend)}`;
 
   tbl.innerHTML = `
     <thead>
-      <tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Obs.</th><th>Valor</th><th>Ação</th></tr>
+      <tr><th>Aba</th><th>Data / Mês</th><th>Descrição</th><th>Status</th><th>Obs.</th><th>Valor</th><th>Ação</th></tr>
     </thead>
-    <tbody>${pendentes.map(p => `
-      <tr>
-        <td>${p.dataCompra || (p.mes ? MESES_CURTOS[p.mes] + '/' + p.ano : '—')}</td>
-        <td>${p.categoria}</td>
-        <td><strong>${p.descricao || '—'}</strong></td>
-        <td style="color:var(--muted);">${p.observacao || '—'}</td>
+    <tbody>${visiveis.length ? visiveis.map(p => {
+      const abaSafe = p.aba.replace(/'/g, "\\'");
+      const stPill = p.isVencido
+        ? `<span class="car-pill danger">🔴 Atual / Vencido</span>`
+        : `<span class="car-pill muted">📅 Futuro</span>`;
+      return `<tr>
+        <td>${p.badge}</td>
+        <td>${p.dataTxt}</td>
+        <td><strong>${p.titulo}</strong></td>
+        <td>${stPill}</td>
+        <td style="color:var(--muted);">${p.obs || '—'}</td>
         <td style="white-space:nowrap; color:var(--amber);"><strong>${fmtBRL(p.valor)}</strong></td>
-        <td><button type="button" class="btn-mark-paid" onclick="marcarGastoPago(${p._dbIdx}, this)">✅ Marcar Pago</button></td>
-      </tr>
-    `).join('')}</tbody>
+        <td><button type="button" class="btn-mark-paid" onclick="marcarItemPago('${abaSafe}', ${p.dbIdx}, this)">✅ Marcar Pago</button></td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:12px;">Nenhum item vencido/do mês atual. Mude o seletor acima para ver os futuros pré-preenchidos.</td></tr>`}</tbody>
   `;
 }
 
-async function marcarGastoPago(dbIdx, btn) {
-  const item = DB.gastos[dbIdx];
-  if (!item) return;
-  const payload = {
-    authHash: AUTH_HASH,
-    tipo: 'marcarPago',
-    dados: { sheetRow: item.sheetRow || 0, descricao: item.descricao, valor: item.valor }
-  };
+async function marcarItemPago(aba, dbIdx, btn) {
+  let dados = { aba };
+  if (aba === 'Gastos Anotados') {
+    const it = DB.gastos[dbIdx];
+    if (!it) return;
+    dados = { aba, sheetRow: it.sheetRow || 0, descricao: it.descricao, valor: it.valor };
+  } else if (aba === 'Mensalidade Faculdade') {
+    const it = DB.mensFacul[dbIdx];
+    if (!it) return;
+    dados = { aba, sheetRow: it.sheetRow || 0, uni: it.uni, ano: it.ano, valor: it.valor };
+  } else if (aba === 'Contas Casa') {
+    const it = DB.casa[dbIdx];
+    if (!it) return;
+    dados = { aba, sheetRow: it.sheetRow || 0, ano: it.ano, mesNome: it.mesNome, valor: it.total };
+  }
+
+  const payload = { authHash: AUTH_HASH, tipo: 'marcarPago', dados };
   const oldTxt = btn.textContent;
   btn.disabled = true;
   btn.textContent = '⏳ Salvando...';
 
   const onOk = (res) => {
     if (res && res.ok) {
-      DB.gastos[dbIdx].pago = 'Sim';
+      if (aba === 'Gastos Anotados' && DB.gastos[dbIdx]) DB.gastos[dbIdx].pago = 'Sim';
+      else if (aba === 'Mensalidade Faculdade' && DB.mensFacul[dbIdx]) DB.mensFacul[dbIdx].pago = 'Sim';
+      else if (aba === 'Contas Casa' && DB.casa[dbIdx]) DB.casa[dbIdx].pago = 'Sim';
       renderAll();
       renderLastEntryBox();
     } else {
       btn.disabled = false;
       btn.textContent = oldTxt;
-      alert((res && res.error) || 'Não foi possível marcar como pago. Verifique a conexão com o Apps Script.');
+      alert((res && res.error) || 'Não foi possível marcar como pago. Verifique se o Apps Script foi atualizado para Nova Versão.');
     }
   };
 
@@ -2909,6 +3003,7 @@ async function submitLancamento(e, tipo) {
           if (hasN(dados.luz)) exist.luz = Number(dados.luz);
           if (hasN(dados.agua)) exist.agua = Number(dados.agua);
           if (hasN(dados.internet)) exist.internet = Number(dados.internet);
+          if (dados.pago) exist.pago = dados.pago;
           if (dados.observacao) exist.obs = exist.obs ? (exist.obs + ' | ' + dados.observacao) : dados.observacao;
           exist.total = Math.round((exist.aluguel + exist.condominio + exist.luz + exist.agua + exist.internet) * 100) / 100;
         } else {
@@ -2918,6 +3013,7 @@ async function submitLancamento(e, tipo) {
           const agua = hasN(dados.agua) ? Number(dados.agua) : 0;
           const intr = hasN(dados.internet) ? Number(dados.internet) : 0;
           DB.casa.push({
+            sheetRow: 0,
             mesNome: MESES_EXTENSO[dados.mes] || '',
             mes: dados.mes,
             ano: dados.ano,
@@ -2926,12 +3022,14 @@ async function submitLancamento(e, tipo) {
             luz: luz,
             agua: agua,
             internet: intr,
+            pago: dados.pago || 'Sim',
             total: Math.round((alug + cond + luz + agua + intr) * 100) / 100,
             obs: dados.observacao
           });
         }
       } else if (tipo === 'faculdade') {
         DB.mensFacul.push({
+          sheetRow: 0,
           ano: dados.ano,
           mes: dados.mes,
           mesId: `01/${String(dados.mes).padStart(2, '0')}/${dados.ano}`,
