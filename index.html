@@ -529,6 +529,21 @@
       </div>
     </div>
 
+    <!-- TERMÔMETRO DO IMPOSTO DE RENDA (IRPF) -->
+    <div class="panel" id="panel-irpf">
+      <h3>
+        <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span>🏛️ Termômetro do Imposto de Renda (IRPF)</span>
+          <span class="car-pill info" id="irpf-ano-badge">Ano-base 2026</span>
+        </span>
+        <select id="sel-irpf-modo" onchange="renderAll()" style="width:auto; padding:6px 10px; font-size:12px;">
+          <option value="tributavel">💼 Apenas Salário / Renda Tributável (Recomendado)</option>
+          <option value="todas">📊 Todas as Entradas do Ano</option>
+        </select>
+      </h3>
+      <div class="car-radar-card" id="irpf-card-body"></div>
+    </div>
+
     <div class="panel">
       <h3>Evolução das minhas entradas por mês</h3>
       <div class="col-chart" id="chart-ent-mes"></div>
@@ -2256,6 +2271,75 @@ function renderEntradasTab(gastosFilt, anoSel, lblMeses, entPorMes) {
           <td style="white-space:nowrap; color:var(--green);"><strong>${fmtBRL(e.valor)}</strong></td>
         </tr>
       `).join('') : `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:12px;">Nenhuma entrada para este filtro.</td></tr>`}</tbody>
+    `;
+  }
+
+  // TERMÔMETRO DO IMPOSTO DE RENDA (IRPF) — sempre avaliado no acumulado do Ano-base
+  const elIrpfBody = document.getElementById('irpf-card-body');
+  const elIrpfAno = document.getElementById('irpf-ano-badge');
+  if (elIrpfBody && elIrpfAno) {
+    const anoBase = anoSel !== 'Todos' ? parseInt(anoSel, 10) : new Date().getFullYear();
+    const modoIrpf = document.getElementById('sel-irpf-modo')?.value || 'tributavel';
+
+    const isRendaTributavel = (e) => {
+      const txt = normE((e.descricao || '') + ' ' + (e.categoria || '') + ' ' + (e.observacao || ''));
+      if (txt.includes('fgts') || txt.includes('reembolso') || txt.includes('emprestimo')) return false;
+      return txt.includes('salario') || txt.includes('13') || txt.includes('decimo') || txt.includes('ferias')
+        || txt.includes('plr') || txt.includes('bonus') || txt.includes('comissao') || txt.includes('freela')
+        || txt.includes('holerite') || txt.includes('adiantamento');
+    };
+
+    const entradasAno = DB.gastos.filter(g => g.tipo === 'Entrada' && g.ano === anoBase);
+    const baseIrpfLista = modoIrpf === 'tributavel' ? entradasAno.filter(isRendaTributavel) : entradasAno;
+    const acumuladoIrpf = baseIrpfLista.reduce((s, x) => s + x.valor, 0);
+
+    // Limites oficiais Receita Federal:
+    // A partir de 2026 (Lei nº 15.270/2025): Isenção total até R$ 60.000/ano (R$ 5.000/mês), redução gradual até R$ 88.200/ano
+    // Até 2025 (IRPF 2026 / ano-base 2025): Limite de obrigatoriedade R$ 35.584/ano
+    const tetoIsencao = anoBase >= 2026 ? 60000 : 35584;
+    const tetoGradual = anoBase >= 2026 ? 88200 : 35584;
+    const tetoMensal = anoBase >= 2026 ? 5000 : (35584 / 12);
+    const pctTeto = Math.min(Math.round((acumuladoIrpf / tetoIsencao) * 100), 100);
+    const margem = tetoIsencao - acumuladoIrpf;
+
+    let statusCls = 'ok', statusTxt = '🟢 ISENTO — Não precisa pagar IR', barColor = 'var(--green)';
+    if (acumuladoIrpf > tetoGradual) {
+      statusCls = 'danger';
+      statusTxt = '🔴 ACIMA DO LIMITE — Sujeito à tabela progressiva do IR';
+      barColor = 'var(--red)';
+    } else if (acumuladoIrpf > tetoIsencao) {
+      statusCls = 'warn';
+      statusTxt = anoBase >= 2026
+        ? '🟡 FAIXA DE REDUÇÃO GRADUAL (R$ 60k a R$ 88,2k/ano)'
+        : '🔴 ACIMA DO LIMITE ANUAL DE ISENÇÃO';
+      barColor = anoBase >= 2026 ? 'var(--amber)' : 'var(--red)';
+    } else if (pctTeto >= 80) {
+      statusCls = 'warn';
+      statusTxt = '🟡 ISENTO, MAS PERTO DO LIMITE ANUAL';
+      barColor = 'var(--amber)';
+    }
+
+    elIrpfAno.textContent = anoBase >= 2026 ? `Ano-base ${anoBase} • Lei nº 15.270/2025` : `Ano-base ${anoBase} • Regra IRPF 2026`;
+
+    const regraTxt = anoBase >= 2026
+      ? `Isenção total até ${fmtBRL(tetoIsencao)}/ano (${fmtBRL(tetoMensal)}/mês) e desconto gradual até ${fmtBRL(tetoGradual)}/ano.`
+      : `Limite anual de obrigatoriedade de rendimentos tributáveis em ${anoBase}: ${fmtBRL(tetoIsencao)}/ano.`;
+
+    elIrpfBody.innerHTML = `
+      <div class="car-radar-top">
+        <span class="car-radar-name">Acumulado em ${anoBase} (${modoIrpf === 'tributavel' ? 'Salário / Tributáveis' : 'Todas as Entradas'}): <strong style="color:${barColor}; font-size:16px;">${fmtBRL(acumuladoIrpf)}</strong></span>
+        <span class="car-pill ${statusCls}">${statusTxt}</span>
+      </div>
+      <div class="hbar-track" style="height:12px;"><div class="hbar-fill" style="width:${Math.max(pctTeto, 2)}%; background:${barColor};"></div></div>
+      <div class="car-radar-meta">
+        <span>Limite máximo sem pagar IR: <strong>${fmtBRL(tetoIsencao)}/ano</strong> (${pctTeto}% atingido)</span>
+        <span>${margem >= 0
+          ? `<strong style="color:var(--green);">Ainda pode receber ${fmtBRL(margem)} em ${anoBase} sem pagar IR</strong>`
+          : `<strong style="color:var(--amber);">Ultrapassou o teto de isenção em ${fmtBRL(Math.abs(margem))}</strong>`}</span>
+      </div>
+      <div class="car-radar-obs">
+        ℹ️ <strong>${regraTxt}</strong> Esta é uma estimativa baseada nos valores anotados na planilha (o IR oficial considera o <em>salário bruto</em> do Informe de Rendimentos e outros critérios de entrega da declaração, como bens ou Bolsa de Valores).
+      </div>
     `;
   }
 }
