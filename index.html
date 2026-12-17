@@ -312,7 +312,7 @@
   </form>
 </div>
 
-<!-- MENU LATERAL COM AS 9 PÁGINAS -->
+<!-- MENU LATERAL COM AS 10 PÁGINAS -->
 <aside class="sidebar">
   <div class="logo-circle">GZ</div>
   <button class="nav-btn active" onclick="goPage('p-home', 'Página Inicial', this)">
@@ -323,6 +323,9 @@
   </button>
   <button class="nav-btn" onclick="goPage('p-geral', 'Visão Geral', this)">
     <span class="icon">📊</span><span>Visão Geral</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('p-entradas', 'Minhas Entradas (Origem)', this)">
+    <span class="icon">💹</span><span>Entradas</span>
   </button>
   <button class="nav-btn" onclick="goPage('p-gastos', 'Detalhe dos Gastos', this)">
     <span class="icon">💳</span><span>Detalhes Gastos</span>
@@ -499,6 +502,55 @@
       <div class="panel">
         <h3>Gasto total das contas de casa por mês</h3>
         <div class="col-chart" id="chart-vg-casa"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2B. MINHAS ENTRADAS (ORIGEM DO DINHEIRO) -->
+  <section id="p-entradas" class="page">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="title">Total de Entradas 💹</div>
+        <div class="val" id="ent-total" style="color: var(--green);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Média Mensal (Com Entrada) 📊</div>
+        <div class="val" id="ent-media" style="color: var(--cyan);">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Maior Fonte de Entrada 🏆</div>
+        <div class="val" id="ent-top-val" style="color: var(--blue);">R$ 0,00</div>
+        <div class="sub" id="ent-top-nome">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="title">Lançamentos de Entrada 🔢</div>
+        <div class="val" id="ent-qtd" style="color: var(--purple);">0</div>
+        <div class="sub" id="ent-fontes-qtd">0 origens diferentes</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Evolução das minhas entradas por mês</h3>
+      <div class="col-chart" id="chart-ent-mes"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>
+          <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>💰 De onde veio o dinheiro (Por Origem)</span>
+            <span class="drill-badge" id="badge-ent-drill" style="display:none;" onclick="selectEntDrill('')">✖ Limpar filtro</span>
+          </span>
+          <input type="text" id="inp-ent-busca" class="drill-search" placeholder="🔎 Filtrar origem..." oninput="renderAll()" />
+        </h3>
+        <div class="hbar-list" id="chart-ent-origem" style="max-height:360px; overflow-y:auto; padding-right:6px;"></div>
+      </div>
+      <div class="panel">
+        <h3>📂 Entradas por Categoria + Histórico Detalhado</h3>
+        <div class="hbar-list" id="chart-ent-cat" style="margin-bottom:12px;"></div>
+        <div class="table-scroll" style="max-height:260px;">
+          <table id="tbl-ent-hist"></table>
+        </div>
       </div>
     </div>
   </section>
@@ -826,6 +878,8 @@
 
       <div class="lancar-tabs">
         <button type="button" class="lancar-tab-btn active" onclick="switchLancarTab('f-gasto', this)">💳 Gasto / Entrada</button>
+        <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-casa', this)">🏡 Contas Casa</button>
+        <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-facul', this)">🎓 Faculdade</button>
         <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-comb-sem', this)">⛽ Comb. Semanal</button>
         <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-comb-via', this)">🛣️ Comb. Viagem</button>
         <button type="button" class="lancar-tab-btn" onclick="switchLancarTab('f-carro', this)">🚗 Peça / Carro</button>
@@ -1003,9 +1057,72 @@
         <button type="submit" class="btn-save-entry">🛡️ Salvar em Reserva e Investimentos</button>
       </form>
 
+      <!-- FORM 6: CONTAS DE CASA (ATUALIZA LINHA EXISTENTE DO MÊS OU CRIA NOVA) -->
+      <form id="f-casa" class="lancar-form" onsubmit="submitLancamento(event, 'casa')">
+        <div class="endpoint-box" id="casa-upsert-hint" style="border-color:var(--green); padding:10px 14px; font-size:12.5px; color:#CBD5E1;">
+          Escolha o Mês e Ano abaixo. Se a linha desse mês já existir, preencha <strong>apenas a conta que pagou hoje</strong> (ex.: só Internet ou só Luz) que os demais valores serão mantidos!
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Mês de Referência</label>
+            <select id="lca-mes" class="form-input" onchange="updateCasaUpsertHint()">
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+              <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Ano</label><input type="number" id="lca-ano" class="form-input" min="2020" max="2035" oninput="updateCasaUpsertHint()" required /></div>
+          <div class="form-field"><label>Luz (R$) — deixe vazio para manter</label><input type="number" step="0.01" min="0" id="lca-luz" class="form-input" placeholder="Ex: 259.37" /></div>
+          <div class="form-field"><label>Internet (R$) — deixe vazio para manter</label><input type="number" step="0.01" min="0" id="lca-int" class="form-input" placeholder="Ex: 100.00" /></div>
+          <div class="form-field"><label>Aluguel (R$) — deixe vazio para manter</label><input type="number" step="0.01" min="0" id="lca-alug" class="form-input" placeholder="0.00" /></div>
+          <div class="form-field"><label>Condomínio (R$) — deixe vazio para manter</label><input type="number" step="0.01" min="0" id="lca-cond" class="form-input" placeholder="0.00" /></div>
+          <div class="form-field"><label>Água (R$) — deixe vazio para manter</label><input type="number" step="0.01" min="0" id="lca-agua" class="form-input" placeholder="0.00" /></div>
+          <div class="form-field">
+            <label>Pago?</label>
+            <select id="lca-pago" class="form-input">
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Data Vencimento (Opcional)</label><input type="date" id="lca-venc" class="form-input" /></div>
+          <div class="form-field"><label>Data Pagamento (Opcional)</label><input type="date" id="lca-dtpag" class="form-input" /></div>
+          <div class="form-field"><label>Observação (Opcional)</label><input type="text" id="lca-obs" class="form-input" placeholder="Ex: Internet paga dia 01..." /></div>
+        </div>
+        <button type="submit" class="btn-save-entry" id="btn-save-casa">🏡 Salvar / Atualizar Contas de Casa</button>
+      </form>
+
+      <!-- FORM 7: MENSALIDADE FACULDADE -->
+      <form id="f-facul" class="lancar-form" onsubmit="submitLancamento(event, 'faculdade')">
+        <div class="form-grid">
+          <div class="form-field"><label>Universidade</label><input type="text" id="lf-uni" class="form-input" list="dl-universidades" placeholder="Ex: Puc Minas, Cesumar..." required /></div>
+          <div class="form-field">
+            <label>Mês</label>
+            <select id="lf-mes" class="form-input">
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+              <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Ano</label><input type="number" id="lf-ano" class="form-input" min="2020" max="2035" required /></div>
+          <div class="form-field"><label>Valor (R$)</label><input type="number" step="0.01" min="0.01" id="lf-valor" class="form-input" placeholder="Ex: 260.00" required /></div>
+          <div class="form-field">
+            <label>Pago?</label>
+            <select id="lf-pago" class="form-input">
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Observação (Opcional)</label><input type="text" id="lf-obs" class="form-input" placeholder="Ex: Boleto mensalidade..." /></div>
+        </div>
+        <button type="submit" class="btn-save-entry">🎓 Salvar em Mensalidade Faculdade</button>
+      </form>
+
       <datalist id="dl-categorias"></datalist>
       <datalist id="dl-descricoes"></datalist>
       <datalist id="dl-pecas"></datalist>
+      <datalist id="dl-universidades"></datalist>
     </div>
   </section>
 </main>
@@ -1439,7 +1556,10 @@ function populateFilters() {
   if (dlCat) dlCat.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join('');
   if (dlDesc) dlDesc.innerHTML = descs.map(d => `<option value="${d.replace(/"/g, '&quot;')}"></option>`).join('');
   if (dlPec) dlPec.innerHTML = pecas.map(p => `<option value="${p.replace(/"/g, '&quot;')}"></option>`).join('');
+  const dlUni = document.getElementById('dl-universidades');
+  if (dlUni) dlUni.innerHTML = unis.map(u => `<option value="${u.replace(/"/g, '&quot;')}"></option>`).join('');
   renderLastEntryBox();
+  updateCasaUpsertHint();
 }
 
 function matchFilter(item, anoSel, mesSel) {
@@ -2007,6 +2127,137 @@ function renderAll() {
 
   // ALERTA AUTOMÁTICO DE CONTAS/PARCELAS PENDENTES (Pago = Não e Data <= Hoje)
   renderPendingAlerts();
+
+  // ABA 2B: MINHAS ENTRADAS (ORIGEM DO DINHEIRO)
+  renderEntradasTab(gastosFilt, anoSel, lblMeses, entPorMes);
+}
+
+let ENT_DRILL_KEY = "";
+let ENT_DRILL_LABEL = "";
+
+function selectEntDrill(key, label = "") {
+  if (!key || ENT_DRILL_KEY === key) {
+    ENT_DRILL_KEY = "";
+    ENT_DRILL_LABEL = "";
+  } else {
+    ENT_DRILL_KEY = key;
+    ENT_DRILL_LABEL = label;
+  }
+  renderAll();
+}
+
+function renderEntradasTab(gastosFilt, anoSel, lblMeses, entPorMes) {
+  const normE = (s) => (s || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const entradasFilt = gastosFilt.filter(g => g.tipo === 'Entrada');
+  const totEnt = entradasFilt.reduce((s, x) => s + x.valor, 0);
+
+  // Agrupa por Origem (Descricao normalizada, juntando "dinheiro Juh" e "Dinheiro Juh")
+  const mapOrigem = {};
+  entradasFilt.forEach(e => {
+    const raw = (e.descricao || e.categoria || 'Sem Descrição').trim();
+    const key = normE(raw) || 'sem-descricao';
+    if (!mapOrigem[key]) {
+      const nice = raw.charAt(0).toUpperCase() + raw.slice(1);
+      mapOrigem[key] = { key, nome: nice, val: 0, qtd: 0 };
+    } else if (raw[0] && raw[0] === raw[0].toUpperCase() && mapOrigem[key].nome[0] !== raw[0]) {
+      mapOrigem[key].nome = raw;
+    }
+    mapOrigem[key].val += e.valor;
+    mapOrigem[key].qtd++;
+  });
+  const listaOrigens = Object.values(mapOrigem).sort((a, b) => b.val - a.val);
+
+  // Média mensal considerando meses distintos com entrada no filtro
+  const mesesComEnt = new Set(entradasFilt.filter(x => x.mes && x.ano).map(x => `${x.ano}-${x.mes}`)).size;
+  const mediaEnt = mesesComEnt > 0 ? totEnt / mesesComEnt : 0;
+  const topOrig = listaOrigens[0];
+
+  const elTot = document.getElementById('ent-total');
+  if (!elTot) return;
+  elTot.textContent = fmtBRL(totEnt);
+  document.getElementById('ent-media').textContent = fmtBRL(mediaEnt);
+  document.getElementById('ent-top-val').textContent = topOrig ? fmtBRL(topOrig.val) : 'R$ 0,00';
+  document.getElementById('ent-top-nome').textContent = topOrig
+    ? `${topOrig.nome} (${totEnt > 0 ? ((topOrig.val / totEnt) * 100).toFixed(1) : '0.0'}%)`
+    : 'Sem entradas no período';
+  document.getElementById('ent-qtd').textContent = entradasFilt.length;
+  document.getElementById('ent-fontes-qtd').textContent = `${listaOrigens.length} ${listaOrigens.length === 1 ? 'origem diferente' : 'origens diferentes'}`;
+
+  makeCols('chart-ent-mes', lblMeses, entPorMes, 'var(--green)', 'R$ ', 0);
+
+  // Filtro de busca e clique na origem
+  const buscaEnt = normE(document.getElementById('inp-ent-busca')?.value || '');
+  const origensVis = listaOrigens.filter(o => !buscaEnt || o.key.includes(buscaEnt));
+  const maxOrig = Math.max(...origensVis.map(x => x.val), 1);
+
+  const badgeEnt = document.getElementById('badge-ent-drill');
+  if (badgeEnt) {
+    if (ENT_DRILL_KEY) {
+      badgeEnt.style.display = 'inline-flex';
+      badgeEnt.textContent = `💰 ${ENT_DRILL_LABEL} ✖`;
+    } else {
+      badgeEnt.style.display = 'none';
+    }
+  }
+
+  const elOrig = document.getElementById('chart-ent-origem');
+  if (elOrig) {
+    elOrig.innerHTML = origensVis.length ? origensVis.map((o, idx) => {
+      const pct = totEnt > 0 ? ((o.val / totEnt) * 100).toFixed(1) : '0.0';
+      const isSel = ENT_DRILL_KEY === o.key;
+      const keySafe = o.key.replace(/'/g, "\\'");
+      const lblSafe = o.nome.replace(/'/g, "\\'");
+      return `<div class="hbar-item cat-clickable ${isSel ? 'selected' : ''}" onclick="selectEntDrill('${keySafe}', '${lblSafe}')">
+        <div class="hbar-head">
+          <span>${idx + 1}. <strong>${o.nome}</strong> <small style="color:var(--muted)">(${o.qtd}x • ${pct}%)</small></span>
+          <strong style="color:var(--green);">${fmtBRL(o.val)}</strong>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(o.val / maxOrig * 100)}%;background:${idx === 0 ? 'var(--green)' : 'var(--cyan)'}"></div></div>
+      </div>`;
+    }).join('') : `<div style="color:var(--muted); font-size:13px;">Nenhuma entrada encontrada para este filtro.</div>`;
+  }
+
+  // Por Categoria
+  const mapCatE = {};
+  entradasFilt.forEach(e => {
+    const c = (e.categoria || 'Sem Categoria').trim();
+    mapCatE[c] = (mapCatE[c] || 0) + e.valor;
+  });
+  const listaCatE = Object.entries(mapCatE).sort((a, b) => b[1] - a[1]);
+  const maxCatE = Math.max(...listaCatE.map(x => x[1]), 1);
+  const elCatE = document.getElementById('chart-ent-cat');
+  if (elCatE) {
+    elCatE.innerHTML = listaCatE.map(([cat, val]) => {
+      const pct = totEnt > 0 ? ((val / totEnt) * 100).toFixed(1) : '0.0';
+      return `<div class="hbar-item">
+        <div class="hbar-head"><span>${cat}</span><strong>${fmtBRL(val)} (${pct}%)</strong></div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(val / maxCatE * 100)}%;background:var(--blue)"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Tabela detalhada das entradas (respeita clique na origem + busca)
+  const histEnt = entradasFilt.filter(e => {
+    const k = normE(e.descricao || e.categoria || '');
+    if (ENT_DRILL_KEY && k !== ENT_DRILL_KEY) return false;
+    if (buscaEnt && !k.includes(buscaEnt) && !normE(e.observacao || '').includes(buscaEnt) && !normE(e.categoria || '').includes(buscaEnt)) return false;
+    return true;
+  }).slice(-60).reverse();
+
+  const elTblEnt = document.getElementById('tbl-ent-hist');
+  if (elTblEnt) {
+    elTblEnt.innerHTML = `
+      <thead><tr><th>Data</th><th>Origem (Descrição)</th><th>Obs.</th><th>Valor</th></tr></thead>
+      <tbody>${histEnt.length ? histEnt.map(e => `
+        <tr>
+          <td>${e.dataCompra || (e.mes ? MESES_CURTOS[e.mes] + '/' + e.ano : '—')}</td>
+          <td><strong>${e.descricao || e.categoria}</strong></td>
+          <td style="color:var(--muted);">${e.observacao || '—'}</td>
+          <td style="white-space:nowrap; color:var(--green);"><strong>${fmtBRL(e.valor)}</strong></td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:12px;">Nenhuma entrada para este filtro.</td></tr>`}</tbody>
+    `;
+  }
 }
 
 function togglePendingList() {
@@ -2174,7 +2425,31 @@ function initLancarDefaults() {
   const elAno = document.getElementById('lg-ref-ano');
   if (elMes) elMes.value = String(now.getMonth() + 1);
   if (elAno) elAno.value = String(now.getFullYear());
+  ['lca-mes', 'lf-mes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = String(now.getMonth() + 1); });
+  ['lca-ano', 'lf-ano'].forEach(id => { const el = document.getElementById(id); if (el) el.value = String(now.getFullYear()); });
   updateEndpointStatusUI();
+  updateCasaUpsertHint();
+}
+
+const MESES_EXTENSO = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+function updateCasaUpsertHint() {
+  const box = document.getElementById('casa-upsert-hint');
+  const btn = document.getElementById('btn-save-casa');
+  const mes = parseInt(document.getElementById('lca-mes')?.value, 10) || 0;
+  const ano = parseInt(document.getElementById('lca-ano')?.value, 10) || 0;
+  if (!box || !mes || !ano) return;
+
+  const existente = DB.casa.find(c => c.mes === mes && c.ano === ano);
+  if (existente) {
+    box.style.borderColor = 'var(--cyan)';
+    box.innerHTML = `🔄 <strong>Linha de ${MESES_EXTENSO[mes]}/${ano} já existe!</strong> Valores atuais: Luz <strong>${fmtBRL(existente.luz)}</strong> • Internet <strong>${fmtBRL(existente.internet)}</strong> • Aluguel <strong>${fmtBRL(existente.aluguel)}</strong> • Cond. <strong>${fmtBRL(existente.condominio)}</strong> • Total <strong>${fmtBRL(existente.total)}</strong>.<br/><span style="color:var(--cyan);">Preencha apenas o campo que deseja atualizar (os campos em branco mantêm o valor atual).</span>`;
+    if (btn) btn.textContent = `🔄 Atualizar Linha de ${MESES_CURTOS[mes]}/${ano} em Contas Casa`;
+  } else {
+    box.style.borderColor = 'var(--green)';
+    box.innerHTML = `✨ <strong>Mês novo (${MESES_EXTENSO[mes]}/${ano}):</strong> será criada uma nova linha em <em>Contas Casa</em> (campos deixados em branco entram como R$ 0,00).`;
+    if (btn) btn.textContent = `🏡 Criar Linha de ${MESES_CURTOS[mes]}/${ano} em Contas Casa`;
+  }
 }
 
 let ACTIVE_LANCAR_FORM = 'f-gasto';
@@ -2278,6 +2553,30 @@ function renderLastEntryBox() {
       <strong style="color:${cor};">${fmtBRL(u.valor)}</strong>
       ${u.descricao ? `<span class="last-entry-chip">📝 ${u.descricao}</span>` : ''}
       ${ultComData ? `<span class="last-entry-chip" style="border-color:rgba(6,182,212,0.45); color:var(--cyan);">🏦 Última com data: <strong>${ultComData.dataRetirada}</strong> (${fmtBRL(ultComData.valor)} • ${ultComData.tipo})</span>` : ''}
+    `;
+  } else if (ACTIVE_LANCAR_FORM === 'f-casa') {
+    titleEl.textContent = '📌 Onde você parou — Último em Contas de Casa';
+    countEl.textContent = `${DB.casa.length} meses`;
+    const u = DB.casa[DB.casa.length - 1];
+    if (!u) { bodyEl.textContent = 'Nenhuma conta de casa encontrada.'; return; }
+    bodyEl.innerHTML = `
+      <span class="last-entry-chip">📅 <strong>${u.mesNome || MESES_CURTOS[u.mes]}/${u.ano}</strong></span>
+      <span class="last-entry-chip">💡 Luz: <strong>${fmtBRL(u.luz)}</strong></span>
+      <span class="last-entry-chip">🌐 Internet: <strong>${fmtBRL(u.internet)}</strong></span>
+      ${u.aluguel > 0 ? `<span class="last-entry-chip">🏠 Aluguel: ${fmtBRL(u.aluguel)}</span>` : ''}
+      <strong style="color:var(--blue);">Total: ${fmtBRL(u.total)}</strong>
+    `;
+  } else if (ACTIVE_LANCAR_FORM === 'f-facul') {
+    titleEl.textContent = '📌 Onde você parou — Último em Mensalidade Faculdade';
+    countEl.textContent = `${DB.mensFacul.length} registros`;
+    const u = DB.mensFacul[DB.mensFacul.length - 1];
+    if (!u) { bodyEl.textContent = 'Nenhuma mensalidade encontrada.'; return; }
+    bodyEl.innerHTML = `
+      <span class="last-entry-chip">🎓 <strong>${u.uni || 'Faculdade'}</strong></span>
+      <span class="last-entry-chip">📅 ${u.mes ? MESES_CURTOS[u.mes] + '/' + u.ano : u.ano}</span>
+      <strong style="color:var(--green);">${fmtBRL(u.valor)}</strong>
+      <span class="last-entry-chip">Pago: ${u.pago || '—'}</span>
+      ${u.obs ? `<span class="last-entry-chip">📝 ${u.obs}</span>` : ''}
     `;
   }
 }
@@ -2386,6 +2685,33 @@ async function submitLancamento(e, tipo) {
       mes: parts[1] ? parseInt(parts[1], 10) : (new Date().getMonth() + 1),
       descricao: document.getElementById('lr-desc').value.trim()
     };
+  } else if (tipo === 'casa') {
+    const valOrEmpty = (id) => {
+      const raw = (document.getElementById(id)?.value || '').trim();
+      return raw === '' ? '' : parseFloat(raw);
+    };
+    dados = {
+      mes: parseInt(document.getElementById('lca-mes').value, 10) || (new Date().getMonth() + 1),
+      ano: parseInt(document.getElementById('lca-ano').value, 10) || new Date().getFullYear(),
+      luz: valOrEmpty('lca-luz'),
+      internet: valOrEmpty('lca-int'),
+      aluguel: valOrEmpty('lca-alug'),
+      condominio: valOrEmpty('lca-cond'),
+      agua: valOrEmpty('lca-agua'),
+      pago: document.getElementById('lca-pago').value,
+      dataVencimento: document.getElementById('lca-venc').value,
+      dataPagamento: document.getElementById('lca-dtpag').value,
+      observacao: document.getElementById('lca-obs').value.trim()
+    };
+  } else if (tipo === 'faculdade') {
+    dados = {
+      universidade: document.getElementById('lf-uni').value.trim(),
+      mes: parseInt(document.getElementById('lf-mes').value, 10) || (new Date().getMonth() + 1),
+      ano: parseInt(document.getElementById('lf-ano').value, 10) || new Date().getFullYear(),
+      valor: parseFloat(document.getElementById('lf-valor').value) || 0,
+      pago: document.getElementById('lf-pago').value,
+      observacao: document.getElementById('lf-obs').value.trim()
+    };
   }
 
   const payload = { authHash: AUTH_HASH, tipo, dados };
@@ -2489,6 +2815,46 @@ async function submitLancamento(e, tipo) {
           tipo: dados.tipoInvestimento,
           dataRetirada: fmtIsoToBR(dados.data),
           descricao: dados.descricao
+        });
+      } else if (tipo === 'casa') {
+        const hasN = (v) => v !== '' && v !== null && v !== undefined && !isNaN(Number(v));
+        const exist = DB.casa.find(c => c.mes === dados.mes && c.ano === dados.ano);
+        if (exist) {
+          if (hasN(dados.aluguel)) exist.aluguel = Number(dados.aluguel);
+          if (hasN(dados.condominio)) exist.condominio = Number(dados.condominio);
+          if (hasN(dados.luz)) exist.luz = Number(dados.luz);
+          if (hasN(dados.agua)) exist.agua = Number(dados.agua);
+          if (hasN(dados.internet)) exist.internet = Number(dados.internet);
+          if (dados.observacao) exist.obs = exist.obs ? (exist.obs + ' | ' + dados.observacao) : dados.observacao;
+          exist.total = Math.round((exist.aluguel + exist.condominio + exist.luz + exist.agua + exist.internet) * 100) / 100;
+        } else {
+          const alug = hasN(dados.aluguel) ? Number(dados.aluguel) : 0;
+          const cond = hasN(dados.condominio) ? Number(dados.condominio) : 0;
+          const luz = hasN(dados.luz) ? Number(dados.luz) : 0;
+          const agua = hasN(dados.agua) ? Number(dados.agua) : 0;
+          const intr = hasN(dados.internet) ? Number(dados.internet) : 0;
+          DB.casa.push({
+            mesNome: MESES_EXTENSO[dados.mes] || '',
+            mes: dados.mes,
+            ano: dados.ano,
+            aluguel: alug,
+            condominio: cond,
+            luz: luz,
+            agua: agua,
+            internet: intr,
+            total: Math.round((alug + cond + luz + agua + intr) * 100) / 100,
+            obs: dados.observacao
+          });
+        }
+      } else if (tipo === 'faculdade') {
+        DB.mensFacul.push({
+          ano: dados.ano,
+          mes: dados.mes,
+          mesId: `01/${String(dados.mes).padStart(2, '0')}/${dados.ano}`,
+          uni: dados.universidade,
+          valor: dados.valor,
+          pago: dados.pago,
+          obs: dados.observacao
         });
       }
       populateFilters();
