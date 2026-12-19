@@ -498,11 +498,11 @@
 
     <div class="grid-3">
       <div class="panel">
-        <h3>Valor combustível por mês para Gaúcha</h3>
+        <h3>Valor combustível por mês (Viagens)</h3>
         <div class="col-chart" id="chart-vg-gaucha"></div>
       </div>
       <div class="panel">
-        <h3>Valor combustível por mês para Empresa</h3>
+        <h3>Valor combustível por mês (Semanal)</h3>
         <div class="col-chart" id="chart-vg-empresa"></div>
       </div>
       <div class="panel">
@@ -750,7 +750,7 @@
     </div>
   </section>
 
-  <!-- 7. COMBUSTÍVEL (EMPRESA VS GAÚCHA) -->
+  <!-- 7. COMBUSTÍVEL (SEMANAL VS VIAGENS) -->
   <section id="p-comb" class="page">
     <div class="kpi-row">
       <div class="kpi-card">
@@ -759,12 +759,12 @@
         <div class="sub" id="comb-oleo-sub">...</div>
       </div>
       <div class="kpi-card">
-        <div class="title">Total Para Empresa (Semanal)</div>
+        <div class="title">Total Combustível (Semanal)</div>
         <div class="val" id="comb-tot-emp" style="color: var(--blue);">R$ 0,00</div>
         <div class="sub" id="comb-sub-emp">...</div>
       </div>
       <div class="kpi-card">
-        <div class="title">Total Para Gaúcha (Viagens)</div>
+        <div class="title">Total Combustível (Viagens)</div>
         <div class="val" id="comb-tot-gau" style="color: var(--green);">R$ 0,00</div>
         <div class="sub" id="comb-sub-gau">...</div>
       </div>
@@ -772,35 +772,35 @@
 
     <div class="grid-comb">
       <div class="panel">
-        <h3>Valor combustível por mês para Empresa</h3>
+        <h3>Valor combustível por mês (Semanal)</h3>
         <div class="col-chart" id="chart-comb-val-emp"></div>
       </div>
       <div class="panel">
-        <h3>Valor combustível por mês para Gaúcha</h3>
+        <h3>Valor combustível por mês (Viagens)</h3>
         <div class="col-chart" id="chart-comb-val-gau"></div>
       </div>
       <div class="panel">
-        <h3>Total combustível em litros por mês para Empresa</h3>
+        <h3>Total combustível em litros por mês (Semanal)</h3>
         <div class="col-chart" id="chart-comb-lit-emp"></div>
       </div>
       <div class="panel">
-        <h3>Total combustível em litros por mês para Gaúcha</h3>
+        <h3>Total combustível em litros por mês (Viagens)</h3>
         <div class="col-chart" id="chart-comb-lit-gau"></div>
       </div>
       <div class="panel">
-        <h3>Média de combustível (KM/L) por mês para Empresa</h3>
+        <h3>Média de combustível (KM/L) por mês (Semanal)</h3>
         <div class="col-chart" id="chart-comb-med-emp"></div>
       </div>
       <div class="panel">
-        <h3>Média de combustível (KM/L) por mês para Gaúcha</h3>
+        <h3>Média de combustível (KM/L) por mês (Viagens)</h3>
         <div class="col-chart" id="chart-comb-med-gau"></div>
       </div>
       <div class="panel">
-        <h3>Total de KM rodado por mês para Empresa</h3>
+        <h3>Total de KM rodado por mês (Semanal)</h3>
         <div class="col-chart" id="chart-comb-km-emp"></div>
       </div>
       <div class="panel">
-        <h3>Total de KM rodado por mês para Gaúcha</h3>
+        <h3>Total de KM rodado por mês (Viagens)</h3>
         <div class="col-chart" id="chart-comb-km-gau"></div>
       </div>
     </div>
@@ -1022,7 +1022,7 @@
       <form id="f-comb-via" class="lancar-form" onsubmit="submitLancamento(event, 'combViagem')">
         <div class="form-grid">
           <div class="form-field"><label>Data da Viagem</label><input type="date" id="lcv-data" class="form-input" required /></div>
-          <div class="form-field"><label>Cidade de Viagem</label><input type="text" id="lcv-cid" class="form-input" value="Gaúcha" required /></div>
+          <div class="form-field"><label>Cidade de Viagem</label><input type="text" id="lcv-cid" class="form-input" list="dl-cidades" placeholder="Ex: Maringá, Londrina, Cascavel..." required /></div>
           <div class="form-field">
             <label>Ida / Volta</label>
             <select id="lcv-iv" class="form-input">
@@ -1147,6 +1147,7 @@
       <datalist id="dl-descricoes"></datalist>
       <datalist id="dl-pecas"></datalist>
       <datalist id="dl-universidades"></datalist>
+      <datalist id="dl-cidades"></datalist>
     </div>
   </section>
 </main>
@@ -1636,6 +1637,9 @@ function populateFilters() {
   if (dlPec) dlPec.innerHTML = pecas.map(p => `<option value="${p.replace(/"/g, '&quot;')}"></option>`).join('');
   const dlUni = document.getElementById('dl-universidades');
   if (dlUni) dlUni.innerHTML = unis.map(u => `<option value="${u.replace(/"/g, '&quot;')}"></option>`).join('');
+  const cidades = Array.from(new Set(DB.combViagem.map(x => (x.cidade || '').trim()).filter(Boolean))).sort();
+  const dlCid = document.getElementById('dl-cidades');
+  if (dlCid) dlCid.innerHTML = cidades.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join('');
   renderLastEntryBox();
   updateCasaUpsertHint();
 }
@@ -1934,7 +1938,7 @@ function renderAll() {
     </div>
   `).join('');
 
-  // 7. COMBUSTÍVEL (EMPRESA VS GAÚCHA)
+  // 7. COMBUSTÍVEL (SEMANAL VS VIAGENS)
   const empValMes = mesesIdx.map(m => DB.combSemanal.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.valor,0));
   const gauValMes = mesesIdx.map(m => DB.combViagem.filter(c => matchFilter(c, anoSel, String(m))).reduce((s,x)=>s+x.valor,0));
 
