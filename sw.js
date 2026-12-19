@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bi-gunz-v7';
+const CACHE_NAME = 'bi-gunz-v8';
 const ASSETS = [
   './',
   './index.html',

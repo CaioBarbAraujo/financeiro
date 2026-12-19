@@ -1003,9 +1003,12 @@
 
       <!-- FORM 2: COMBUSTÍVEL SEMANAL -->
       <form id="f-comb-sem" class="lancar-form" onsubmit="submitLancamento(event, 'combSemanal')">
+        <div class="endpoint-box" id="comb-sem-mes-hint" style="border-color:var(--cyan); padding:10px 14px; font-size:12.5px; color:#CBD5E1;">
+          📅 O <strong>MesID</strong> é calculado automaticamente pelo mês em que você rodou mais dias na semana.
+        </div>
         <div class="form-grid">
-          <div class="form-field"><label>Data Início Semana</label><input type="date" id="lcs-ini" class="form-input" required /></div>
-          <div class="form-field"><label>Data Final Semana</label><input type="date" id="lcs-fim" class="form-input" required /></div>
+          <div class="form-field"><label>Data Início Semana</label><input type="date" id="lcs-ini" class="form-input" oninput="updateCombSemPreview()" onchange="updateCombSemPreview()" required /></div>
+          <div class="form-field"><label>Data Final Semana</label><input type="date" id="lcs-fim" class="form-input" oninput="updateCombSemPreview()" onchange="updateCombSemPreview()" required /></div>
           <div class="form-field"><label>KM Total (Hodômetro)</label><input type="number" id="lcs-kmtot" class="form-input" placeholder="Ex: 156500" required /></div>
           <div class="form-field"><label>Total KM Rodado Semanal</label><input type="number" step="0.1" id="lcs-kmrod" class="form-input" placeholder="Ex: 85.4" required /></div>
           <div class="form-field"><label>Consumo Total (Litros)</label><input type="number" step="0.01" id="lcs-lit" class="form-input" placeholder="Ex: 14.5" oninput="calcCombSem()" required /></div>
@@ -1300,6 +1303,52 @@ function parseDateBR(str) {
   return isNaN(ts) ? 0 : ts;
 }
 
+function parseDatePartsUTC(str) {
+  if (!str) return null;
+  const s = String(str).trim();
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return Date.UTC(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  return null;
+}
+
+// Define o MesID da semana pelo mês em que houve MAIS dias rodados (empate mantém o mês inicial)
+function calcSemanaMesMaioria(dataIniStr, dataFimStr) {
+  let t1 = parseDatePartsUTC(dataIniStr);
+  let t2 = parseDatePartsUTC(dataFimStr);
+  if (t1 === null && t2 === null) return null;
+  if (t1 === null) t1 = t2;
+  if (t2 === null) t2 = t1;
+  const invertida = t2 < t1;
+  if (invertida) { const tmp = t1; t1 = t2; t2 = tmp; }
+  const MS_DIA = 86400000;
+  const totalDias = Math.round((t2 - t1) / MS_DIA) + 1;
+  const meses = [];
+  if (totalDias <= 62) {
+    const mapa = new Map();
+    for (let i = 0; i < totalDias; i++) {
+      const d = new Date(t1 + i * MS_DIA);
+      const ano = d.getUTCFullYear();
+      const mes = d.getUTCMonth() + 1;
+      const k = `${ano}-${mes}`;
+      if (!mapa.has(k)) {
+        const item = { ano, mes, dias: 0 };
+        mapa.set(k, item);
+        meses.push(item);
+      }
+      mapa.get(k).dias++;
+    }
+    let melhor = meses[0];
+    for (const it of meses) {
+      if (it.dias > melhor.dias) melhor = it;
+    }
+    return { mes: melhor.mes, ano: melhor.ano, totalDias, meses, invertida };
+  }
+  const mid = new Date(t1 + Math.floor((totalDias - 1) / 2) * MS_DIA);
+  return { mes: mid.getUTCMonth() + 1, ano: mid.getUTCFullYear(), totalDias, meses, invertida };
+}
+
 // Extrai { ano, mes } de "out./2024", "01/10/2026", "12/2022", etc.
 function parseMesAno(str, fallbackDateStr) {
   const tryStr = (s) => {
@@ -1387,7 +1436,8 @@ async function loadAllSheets(isManual = false) {
     });
 
     DB.combSemanal = combSemanal.filter(r => r['VALOR TOTAL'] || r['TOTAL KM RODADO SEMANAL']).map(r => {
-      const ma = parseMesAno(r['MesID'], r['DATA INICIO SEMANA']);
+      const maMaioria = calcSemanaMesMaioria(r['DATA INICIO SEMANA'], r['DATA FINAL SEMANA']);
+      const ma = maMaioria || parseMesAno(r['MesID'], r['DATA INICIO SEMANA']);
       return {
         mes: ma.mes,
         ano: ma.ano,
@@ -2607,6 +2657,7 @@ function initLancarDefaults() {
   ['lca-ano', 'lf-ano'].forEach(id => { const el = document.getElementById(id); if (el) el.value = String(now.getFullYear()); });
   updateEndpointStatusUI();
   updateCasaUpsertHint();
+  updateCombSemPreview();
 }
 
 const MESES_EXTENSO = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -2687,6 +2738,7 @@ function renderLastEntryBox() {
     if (!u) { bodyEl.textContent = 'Nenhum abastecimento semanal encontrado.'; return; }
     bodyEl.innerHTML = `
       <span class="last-entry-chip">📅 ${u.dataInicio || '—'} até ${u.dataFim || '—'}</span>
+      ${u.mes && u.ano ? `<span class="last-entry-chip">Ref: <strong>${MESES_CURTOS[u.mes]}/${u.ano}</strong></span>` : ''}
       <span class="last-entry-chip">🚗 Hodômetro: <strong>${(u.kmTotal || 0).toLocaleString('pt-BR')} km</strong></span>
       <span class="last-entry-chip">🛣️ Rodado: ${u.kmRodado} km</span>
       <span class="last-entry-chip">⛽ ${u.litros} L</span>
@@ -2769,6 +2821,35 @@ function switchLancarTab(formId, btn) {
   const fb = document.getElementById('lancar-feedback');
   if (fb) { fb.style.display = 'none'; fb.className = 'lancar-feedback'; }
   renderLastEntryBox();
+  if (formId === 'f-comb-sem') updateCombSemPreview();
+}
+
+function updateCombSemPreview() {
+  const box = document.getElementById('comb-sem-mes-hint');
+  if (!box) return;
+  const ini = document.getElementById('lcs-ini')?.value || '';
+  const fim = document.getElementById('lcs-fim')?.value || '';
+  const info = calcSemanaMesMaioria(ini, fim);
+  if (!info) {
+    box.style.borderColor = 'var(--cyan)';
+    box.innerHTML = '📅 O <strong>MesID</strong> é calculado automaticamente pelo mês em que você rodou mais dias na semana.';
+    return;
+  }
+  const mesNome = MESES_EXTENSO[info.mes] ? (MESES_EXTENSO[info.mes][0].toUpperCase() + MESES_EXTENSO[info.mes].slice(1)) : String(info.mes);
+  const mesIdStr = `01/${String(info.mes).padStart(2, '0')}/${info.ano}`;
+  if (info.invertida) {
+    box.style.borderColor = 'var(--amber)';
+    box.innerHTML = `⚠️ <strong>Atenção:</strong> a Data Final está anterior à Data Início! Mesmo assim, o período de ${info.totalDias} dia(s) cairia em <strong>${mesNome}/${info.ano}</strong> (MesID: <code>${mesIdStr}</code>).`;
+    return;
+  }
+  if (info.meses.length > 1) {
+    const detalhe = info.meses.map(m => `<strong>${m.dias} dia${m.dias > 1 ? 's' : ''}</strong> em ${MESES_CURTOS[m.mes]}/${m.ano}`).join(' · ');
+    box.style.borderColor = 'var(--green)';
+    box.innerHTML = `📅 <strong>Virada de mês (${info.totalDias} dias):</strong> ${detalhe} → entra em <strong style="color:var(--green);">${mesNome}/${info.ano}</strong> <span style="color:var(--muted);">(MesID: ${mesIdStr})</span>`;
+  } else {
+    box.style.borderColor = 'var(--cyan)';
+    box.innerHTML = `📅 <strong>Período de ${info.totalDias} dia${info.totalDias > 1 ? 's' : ''}:</strong> entra em <strong style="color:var(--cyan);">${mesNome}/${info.ano}</strong> <span style="color:var(--muted);">(MesID: ${mesIdStr})</span>`;
+  }
 }
 
 function calcCombSem() {
@@ -2934,11 +3015,11 @@ async function submitLancamento(e, tipo) {
           });
         }
       } else if (tipo === 'combSemanal') {
-        const dFim = parseDateBR(dados.dataFim || dados.dataInicio);
-        const dtObj = dFim ? new Date(dFim) : new Date();
+        const maCS = calcSemanaMesMaioria(dados.dataInicio, dados.dataFim);
+        const fallbackDt = new Date();
         DB.combSemanal.push({
-          mes: dtObj.getMonth() + 1,
-          ano: dtObj.getFullYear(),
+          mes: maCS ? maCS.mes : (fallbackDt.getMonth() + 1),
+          ano: maCS ? maCS.ano : fallbackDt.getFullYear(),
           dataInicio: fmtIsoToBR(dados.dataInicio),
           dataFim: fmtIsoToBR(dados.dataFim),
           kmRodado: dados.kmRodado,
